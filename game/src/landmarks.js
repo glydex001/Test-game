@@ -1,6 +1,7 @@
 // Landmark buildings (masjid, mall entrance, double-storey house, Glyde-X showroom) as real 3D models.
 // Each GLB is one mesh, 1 unit wide, ground at y=0, front facing +Z; tiles draw them as InstancedMesh.
 import * as THREE from 'three';
+import { loadGLB } from './glb.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
@@ -23,7 +24,7 @@ export function loadLandmarks(onAll) {
   if (pending) return pending;
   const ids = Object.keys(LANDMARKS);
   pending = Promise.all(ids.map((id) => new Promise((res) => {
-    loader.load(`models/lm_${id}.glb`, (g) => {
+    loadGLB(loader, `models/lm_${id}.glb`, (g) => {
       let geo = null, mat = null;
       g.scene.traverse((o) => { if (o.isMesh && !geo) { geo = o.geometry; mat = o.material; } });
       if (!geo) return res();

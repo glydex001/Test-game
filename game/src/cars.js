@@ -1,5 +1,6 @@
 // Real car models: loading, instancing, recolouring, wheels, lights.
 import * as THREE from 'three';
+import { loadGLB } from './glb.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
@@ -70,7 +71,7 @@ export function loadCar(id, lo, onProgress) {
   if (protos[key]) return Promise.resolve(protos[key]);
   if (pending[key]) return pending[key];
   pending[key] = new Promise((resolve, reject) => {
-    loader.load(`models/${key}.glb`, (gltf) => {
+    loadGLB(loader, `models/${key}.glb`, (gltf) => {
       protos[key] = prepareProto(gltf, !lo);
       delete pending[key];
       resolve(protos[key]);
