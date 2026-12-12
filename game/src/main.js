@@ -26,7 +26,7 @@ const SAVE_KEY = 'kidcars-v3';
 let settings = { car: 0, color: 0, world: 'country', time: 'day', traffic: true, sound: true, tilt: false, cam: 0, controls: 'wheel', eco: true, voice: true };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* ignore */ }
 if (!CARS[settings.car]) settings.car = 0;
-if (!settings.gfx2) { settings.gfx2 = 1; settings.eco = false; }   // v2: full graphics by default (auto quality still steps down on a slow phone)
+if (!settings.gfx3) { settings.gfx2 = settings.gfx3 = 1; settings.eco = true; }   // v2.2: phone-saver on by default (cooler phone); ✨ in the garage for full graphics   // v2: full graphics by default (auto quality still steps down on a slow phone)
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } }
 
 // ------------------------------------------------------------------ renderer / scene
@@ -253,6 +253,7 @@ function onTouch(e) {
       touches.set(id, { x: t.clientX, y: t.clientY, wheel: onWheel, lock: state === 'menu' && inside($('btnLock'), t.clientX, t.clientY) });
       if (touches.get(id).lock) lockStart('touch');
       if (onWheel) wheelDrag = { id, last: angleAt(t.clientX, t.clientY) };
+      if (state === 'drive' && inside($('btnRev'), t.clientX, t.clientY)) toggleReverse();
       if (state === 'drive' && inside($('btnHorn'), t.clientX, t.clientY)) { honk(); $('btnHorn').classList.add('pressed'); setTimeout(() => $('btnHorn').classList.remove('pressed'), 200); }
     } else if (e.type === 'touchmove') {
       const rec = touches.get(id); if (!rec) continue; rec.x = t.clientX; rec.y = t.clientY;
@@ -279,6 +280,8 @@ wheelEl.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') 
 wheelEl.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' || !wheelDrag || wheelDrag.id !== 'mouse') return; turnWheel(e.clientX, e.clientY); });
 const mouseWheelUp = (e) => { if (e.pointerType === 'touch') return; if (wheelDrag && wheelDrag.id === 'mouse') wheelDrag = null; };
 wheelEl.addEventListener('pointerup', mouseWheelUp); wheelEl.addEventListener('pointercancel', mouseWheelUp);
+function toggleReverse() { G.rev = !G.rev; $('btnRev').classList.toggle('on', G.rev); Sound.click(); vib(15); Voice.say(G.rev ? 'Reverse! Press GO to go backwards. Look behind you!' : 'Drive! Press GO to go forwards.', { min: 400 }); }
+$('btnRev').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; e.preventDefault(); if (state === 'drive') toggleReverse(); });
 function honk() {
   Sound.horn(); P.horns++; missionEvent('horn');
   // a car just ahead beeps back and hurries along
@@ -314,6 +317,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'ArrowDown' || e.code === 'KeyS') input.brake = true;
   if (e.code === 'ShiftLeft' || e.code === 'Space') input.boost = true;
   if (e.code === 'KeyH') honk();
+  if (e.code === 'KeyR' && state === 'drive') toggleReverse();
   if (e.code === 'KeyC') { settings.cam = (settings.cam + 1) % 3; save(); }
   if (e.code === 'KeyF') repairCar();
   if (e.code === 'KeyP') takePhoto();
@@ -511,7 +515,7 @@ function startDrive() {
   P.cars[playerSpec.id] = 1; $('starnum').textContent = P.stars; G.combo = 0; G.missionT = 0; G.starsRun = 0; G.saidStreet = ''; G.lastMasjid = null; G.redStop = G.greenSaid = G.redRun = null; G.lastPad = null; G.padT = 0; detachRecliner(); skids.clear();
   for (const k of ['roll', 'pitch', 'heave']) { S[k].x = 0; S[k].v = 0; } S.prevVf = 0; S.wasOff = false;
   if (W.road.isMap) W.road.ensure(body.x, body.z, true); else W.road.ensure(G.idx);   // the start area all at once, then one step per frame
-  hearts = 0; refreshHearts(); G.cleanM = 0; G.stopDone = G.xingSeen = null;
+  G.rev = false; $('btnRev').classList.remove('on'); hearts = 0; refreshHearts(); G.cleanM = 0; G.stopDone = G.xingSeen = null;
   { const today = new Date().toDateString(); if (P.lastDay !== today) { P.lastDay = today; P.days = (P.days || 0) + 1; P.stars += 10; setTimeout(() => { toast('DAILY GIFT 🎁', `Welcome back! +10 ⭐`); Sound.fanfare(); }, 2500); } }
   skill.reset(); skillEl.classList.add('hidden'); traps.reset(); race.clear(); bay.hide(); $('racebox').classList.add('hidden'); $('count').classList.add('hidden');
   startMission();
@@ -617,6 +621,7 @@ function update(dt) {
     if (settings.tilt && steer === 0) steer = input.tilt;
     if (G.totaled) { body.throttle = 0; body.brake = 0.4; body.steer = 0; body.yawRate = G.spin; G.spin *= Math.pow(0.4, dt); }
     else { body.throttle = input.gas ? 1 : 0; body.brake = input.brake ? 1 : 0; body.steer = G.air > 0 ? 0 : steer; }
+    body.reverseGear = !!G.rev;
     if (race.on && race.countdown > 0.6) { body.throttle = 0; body.brake = 0; }   // hold on the line during 3-2-1
     if (G.air > 0) { body.surfaceGrip = 0.03; body.brake = 0; }
 
@@ -855,7 +860,7 @@ function update(dt) {
     Sound.ext = { rpm: body.rpm, gear: body.gear, shift: body.shiftT > 0, up: body.shifted > 0 }; if (body.shifted) { if (body.shifted > 0 && body.rpm > 0.8 && body.thr > 0.8) { Sound.pop(); G.popT = 0.12; } body.shifted = 0; }
     Sound.update(Math.abs(body.vf), maxSpeed, !!body.throttle, G.boosting, body.vl, body.offRoad, dt);
     if (brakeGlow) brakeGlow.mat.opacity = (body.brk > 0.1 && body.vf > 0.5) || (body.brk > 0.1 && body.vf < 0) ? 1 : W.night ? 0.4 : 0;
-    $('gearval').textContent = body.vf < -0.3 ? 'R' : body.gear; $('gearval').classList.toggle('rev', body.vf < -0.3);
+    $('gearval').textContent = body.vf < -0.3 || G.rev ? 'R' : body.gear; $('gearval').classList.toggle('rev', body.vf < -0.3 || !!G.rev);
     if (body.vf < -0.3) { G.revBeep = (G.revBeep || 0) - dt; if (G.revBeep <= 0) { G.revBeep = 0.9; Sound.beep(false); } if (!G.revSaid) { G.revSaid = true; Voice.say('Reversing. Look behind you!', { min: 3000 }); } } else if (body.vf > 1) G.revSaid = false;
   } else {
     // garage turntable on the road

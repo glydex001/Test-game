@@ -175,17 +175,20 @@ export class SimCar extends CarBody {
     const rpmT = sp < 1 && this.thr > 0.1 ? 0.55 : 0.18 + rev * 0.82;
     this.rpm += (rpmT - this.rpm) * Math.min(1, 9 * dt);
     // ---- longitudinal force (per unit mass)
-    let Fx = 0; const reversing = vf < 1.2 && this.brk > 0.3 && this.thr < 0.1;
-    if (this.thr > 0 && vf > -0.5) {
+    let Fx = 0; const reversing = vf < 1.2 && this.brk > 0.3 && this.thr < 0.1 && !this.reverseGear;
+    if (this.reverseGear && this.thr > 0) {                                     // R gear: GO drives backwards (brakes first if still rolling forwards)
+      Fx += vf > 0.5 ? -this.thr * Math.min(11, mu * G9) : (vf > -7 ? -this.thr * 7 : 0);
+    } else if (this.thr > 0 && vf > -0.5) {
       const torque = 0.75 + 0.45 * Math.sin(Math.min(1, this.rpm) * Math.PI * 0.9);   // fat in the mid-range
       const fall = Math.max(0.08, 1 - Math.pow(Math.max(0, vf) / top, 3));
       Fx += this.thr * accel * 0.72 * (boost ? 2.2 : 1) * torque * fall * (this.shiftT > 0 && this.shifted > 0 ? 0.25 : 1) * (this.gear === 1 ? 1.15 : 1);
     }
     if (this.brk > 0) {
       if (vf > 0.5) Fx -= this.brk * Math.min(11.5, mu * G9 * 1.05);           // ABS: never more than the tyres can do
+      else if (this.reverseGear && vf < -0.3) Fx += this.brk * 10;               // STOP while reversing in R brakes
       else if (reversing) Fx -= vf > -7 ? 7 : 0;                               // hold STOP at a standstill to reverse (up to 25 km/h)
     }
-    if (this.thr > 0 && vf < -0.3) Fx += 12;                                    // GO while rolling backwards brakes first
+    if (this.thr > 0 && vf < -0.3 && !this.reverseGear) Fx += 12;                                    // GO while rolling backwards brakes first
     Fx -= vf * (this.offRoad ? 0.22 : 0.015) + accel * 0.72 * 0.18 * vf * Math.abs(vf) / (top * top);   // rolling resistance + air drag
     if (vf > top) Fx -= (vf - top) * 2;
     // ---- weight transfer: braking loads the nose, power loads the tail

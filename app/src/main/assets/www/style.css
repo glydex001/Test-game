@@ -361,3 +361,11 @@ button { border: 0; outline: 0; font-family: inherit; font-weight: 700; cursor: 
 #colorcard.nopaint { opacity: .35; pointer-events: none; }
 
 #gearval.rev { background: #b91c1c; border-color: #fecaca; color: #fff; }
+
+/* reverse gear toggle, left of the horn: tap R, then GO drives backwards; tap again for forward */
+#btnRev { position: absolute; right: 80px; bottom: 0; background: linear-gradient(180deg, #64748b, #334155); font-size: 30px; font-style: normal; }
+#btnRev b { font-weight: 900; }
+#btnRev.on { background: linear-gradient(180deg, #f87171, #b91c1c); box-shadow: 0 0 16px rgba(248,113,113,.8); }
+#extras #btnHorn { right: 0; }
+@media (min-height: 421px) { #btnRev { right: 92px; width: 74px; height: 74px; } #extras #btnHorn { right: 0; } }
+#gamever { position: absolute; right: 14px; bottom: 8px; color: rgba(255,255,255,.55); font-size: 11px; pointer-events: none; }
