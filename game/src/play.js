@@ -52,11 +52,11 @@ export function nearMissCheck(t, body, now) {
   return false;
 }
 
-// ------------------------------------------------------------------ speed traps (open roads only)
+// ------------------------------------------------------------------ zoom gates (open roads only): drive through fast for stars
 export class SpeedTraps {
   constructor(scene) {
     this.scene = scene; this.list = []; this.next = 350;
-    const sign = canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#17283C'; x.fillRect(0, 0, w, h); x.strokeStyle = '#D0B46C'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#ffd54a'; x.font = 'bold italic 64px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⚡ SPEED TRAP ⚡', w / 2, h / 2 + 4); });
+    const sign = canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#17283C'; x.fillRect(0, 0, w, h); x.strokeStyle = '#D0B46C'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#ffd54a'; x.font = 'bold italic 64px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⚡ ZOOM GATE ⚡', w / 2, h / 2 + 4); });
     this.mats = { post: new THREE.MeshStandardMaterial({ color: 0x2b3442, roughness: 0.4, metalness: 0.7 }), sign: new THREE.MeshStandardMaterial({ map: sign, emissiveMap: sign, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.5 }),
       line: new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), lamp: new THREE.MeshBasicMaterial({ color: 0xff3b3b }) };
     this.geo = { post: new THREE.BoxGeometry(0.45, 7.2, 0.45), beam: new THREE.BoxGeometry(ROAD_W + 3.4, 0.55, 0.55), sign: new THREE.BoxGeometry(7, 1.75, 0.3), line: new THREE.PlaneGeometry(ROAD_W, 0.6), lamp: new THREE.SphereGeometry(0.28, 10, 8) };

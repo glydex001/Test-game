@@ -345,3 +345,17 @@ button { border: 0; outline: 0; font-family: inherit; font-weight: 700; cursor: 
   #leftextras #btnBoost { width: 66px; height: 66px; font-size: 30px; } #leftextras #boostbar { bottom: 76px; width: 60px; }
 }
 @media (max-height: 420px) { #extras { bottom: 176px; } }
+
+/* good-driver hearts (replaces the old car-health bar: no damage in this game) */
+#kindbar { position: absolute; top: 12px; left: 12px; height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 10px; color: #fff; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(23,40,60,.9), rgba(11,20,32,.9)); border: 2px solid var(--gold); pointer-events: none; }
+#kindlbl { font-size: 20px; }
+#hearts { display: flex; gap: 5px; }
+#hearts i { width: 20px; height: 18px; display: block; background: rgba(255,255,255,.18); clip-path: path('M10 18 L1.5 9.5 A4.6 4.6 0 0 1 10 3.2 A4.6 4.6 0 0 1 18.5 9.5 Z'); transition: background .3s, transform .3s; }
+#hearts i.on { background: linear-gradient(180deg, #ff8fb0, #ef4469); }
+#hearts i.pop { animation: hpop .6s ease-out; }
+@keyframes hpop { 0% { transform: scale(2.2); } 60% { transform: scale(.85); } 100% { transform: scale(1); } }
+#kindbar.full { box-shadow: 0 0 18px rgba(255,120,160,.8); }
+#totaled { display: none !important; }
+
+#colorcard.nopaint { opacity: .35; pointer-events: none; }

@@ -87,6 +87,20 @@ export const Sound = {
     // metallic clank on hard hits
     if (strength > 0.4) { const o = this.ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.15); const g2 = this.ctx.createGain(); g2.gain.setValueAtTime(0.25 * strength, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g2); g2.connect(this.master); o.start(t); o.stop(t + 0.22); }
   },
+  // a soft, rubbery "boing" for a bump (no crash noises in this game)
+  boop(strength) {
+    if (!this.ctx || !this.on) return;
+    const t = this.ctx.currentTime; const k = 0.4 + strength * 0.6;
+    const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(150, t + 0.18); o.frequency.exponentialRampToValueAtTime(260, t + 0.32);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.28 * k, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.4);
+  },
+  // two warm rising notes: a good deed
+  heart() {
+    if (!this.ctx || !this.on) return;
+    const t = this.ctx.currentTime;
+    [784, 1175].forEach((f, i) => { const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = this.ctx.createGain(); const t0 = t + i * 0.12; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5); o.connect(g); g.connect(this.master); o.start(t0); o.stop(t0 + 0.55); });
+  },
   // short bright blip for picking up a star (pitch climbs with a combo)
   ping(n = 0) {
     if (!this.ctx || !this.on) return;

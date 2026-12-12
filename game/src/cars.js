@@ -19,6 +19,19 @@ export const CARS = [
   { id: 'gtr', name: 'Nissan GT-R', w: 2.05, len: 4.71, maxKmh: 315, accel: 14, handling: 10 },
   { id: 'challenger', name: 'Dodge Challenger', w: 2.08, len: 5.03, maxKmh: 280, accel: 11, handling: 7.5 },
   { id: 'lancia037', name: 'Lancia 037 Rally', w: 1.88, len: 3.92, maxKmh: 220, accel: 9, handling: 9.5 },
+  // v2: everyday cars to hypercars — gentle ones for little drivers, rockets for the brave
+  { id: 'kombi', name: 'VW Kombi', w: 2.0, len: 4.5, maxKmh: 120, accel: 4.5, handling: 6.5 },
+  { id: 'beetle', name: 'VW Beetle', w: 1.56, len: 4.08, maxKmh: 130, accel: 5, handling: 7 },
+  { id: 'kwid', name: 'Renault Kwid', w: 1.71, len: 3.68, maxKmh: 150, accel: 6, handling: 7.5 },
+  { id: 'corolla', name: 'Toyota Corolla', w: 1.9, len: 4.63, maxKmh: 170, accel: 7, handling: 8 },
+  { id: 'swift', name: 'Suzuki Swift', w: 1.8, len: 3.85, maxKmh: 180, accel: 8, handling: 9 },
+  { id: 'ranger', name: 'Ford Ranger', w: 2.1, len: 5.37, maxKmh: 180, accel: 8, handling: 7 },
+  { id: 'polo', name: 'VW Polo', w: 1.9, len: 4.05, maxKmh: 190, accel: 8.5, handling: 8.5 },
+  { id: 'cullinan', name: 'Rolls-Royce Cullinan', w: 2.1, len: 5.34, maxKmh: 250, accel: 10, handling: 7.5 },
+  { id: 'gt3', name: 'Porsche 911 GT3 RS', w: 1.99, len: 4.57, maxKmh: 312, accel: 14, handling: 10.5 },
+  { id: 'huayra', name: 'Pagani Huayra', w: 2.2, len: 4.6, maxKmh: 383, accel: 16, handling: 10 },
+  { id: 'chiron', name: 'Bugatti Chiron', w: 2.1, len: 4.54, maxKmh: 440, accel: 17.5, handling: 10 },
+  { id: 'jesko', name: 'Koenigsegg Jesko', w: 2.2, len: 4.61, maxKmh: 480, accel: 18, handling: 10.5 },
 ];
 
 const draco = new DRACOLoader();

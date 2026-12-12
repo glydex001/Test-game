@@ -28,7 +28,7 @@ Download the newest `GlydeXRacing-v1.N.apk` from the Releases page onto the phon
   through the streets to a place in Lenasia. The rival slows for bends, dodges traffic and keeps it close.
 - Speed traps (open roads): drive through the gantry fast for ⭐ / ⭐⭐ / ⭐⭐⭐ (based on your car's top speed).
 - Deliveries end in a parking bay with cones at the customer's house: stop in it, lined up, for a parking bonus.
-- Garage: swipe through the fourteen cars with ‹ ›, pick a colour, pick a world (country / desert / city / snow / **Lenasia**)
+- Garage: swipe through the 26 cars (🐢 gentle ones like the VW Kombi and Beetle up to ⚡ hypercars like the Koenigsegg Jesko) with ‹ ›, pick a colour, pick a world (country / desert / city / snow / **Lenasia**)
   and weather (day / sunset / night / rain), toggle traffic, sound, tilt-to-steer and 🔋 eco mode (30 fps, cooler phone;
   ✨ turns the full graphics back on).
 - ❚❚ pauses (also the phone's back button); switching apps pauses automatically.
@@ -70,6 +70,10 @@ on-screen controls with emulated fingers (wheel, pedals, buttons, two fingers at
 ## Credits
 
 Car models (CC-BY / MIT, used with attribution):
+- v2 cars (Sketchfab, CC BY 4.0, found via github.com/pedrosoandre/carros): "VW Kombi 1969 LowPoly" — Scuderia Morello; "1963 Volkswagen Beetle" — aleksey.matveenko;
+  "RENAULT KWID" — rmihir560; "Toyota Corolla (KE80)" — PHAC; "Suzuki Swift" — Casacade Models; "Ford Ranger Next-Gen 2023 Sport" — Asadawut.Kaewma;
+  "2016 Volkswagen Polo" — BHP3D; "Rolls Royce Cullinan" — NewViStudios; "Porsche 911 GT3" — ChevroletSS; "Pagani Huayra [Free]" — Black Snow;
+  "2023 Bugatti Chiron Profilee" — DisneyCars; "2020 Koenigsegg Jesko" — Ddiaz Design. Prepared with `game/tools/prep-cars.mjs` (tools/newcars.json).
 - Ferrari 458 — three.js example asset
 - Lamborghini Aventador — github.com/aaronbernath143/3D-car-model (MIT)
 - Lamborghini Urus, Peugeot 3008 — github.com/nhunguyendev/Threejs-3D-models-GLTF-loader (Sketchfab, CC-BY)

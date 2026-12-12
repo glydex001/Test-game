@@ -54,7 +54,7 @@ const missions = new Missions();
 const skillEl = document.getElementById('skill');
 let skillHideT = 0;
 function showSkill(st) {
-  if (st.lost) { $('sklabel').textContent = 'CRASH! COMBO LOST'; $('skpts').textContent = '0'; $('skmult').textContent = ''; skillEl.classList.add('lost'); skillEl.classList.remove('hidden'); skillHideT = 1.6; return; }
+  if (st.lost) { $('sklabel').textContent = 'OOPS! A BUMP'; $('skpts').textContent = '0'; $('skmult').textContent = ''; skillEl.classList.add('lost'); skillEl.classList.remove('hidden'); skillHideT = 1.6; return; }
   if (!st.active) { return; }
   skillEl.classList.remove('lost', 'hidden'); skillHideT = 0;
   $('sklabel').textContent = st.label; $('skpts').textContent = st.pts.toLocaleString(); $('skmult').textContent = '×' + st.mult; skillEl.querySelector('#skbar i').style.transform = `scaleX(${st.t.toFixed(3)})`;
@@ -335,7 +335,8 @@ window.addEventListener('deviceorientation', (e) => {
 const menu = $('menu'), hud = $('hud');
 let state = 'menu';
 function refreshMenu() {
-  const spec = CARS[settings.car]; $('carname').textContent = spec.name;
+  const spec = CARS[settings.car]; $('carname').textContent = spec.name + '  ' + (spec.maxKmh < 160 ? '🐢' : spec.maxKmh < 260 ? '🚗' : spec.maxKmh < 360 ? '🚀' : '⚡');
+  if (player) $('colorcard').classList.toggle('nopaint', !(player.userData.paint || []).length);
   $('stSpeed').style.width = Math.round(100 * spec.maxKmh / 500) + '%';
   $('stPower').style.width = Math.round(100 * spec.accel / 18) + '%';
   $('stGrip').style.width = Math.round(100 * spec.handling / 10.5) + '%';
@@ -421,6 +422,7 @@ function missionDone() {
   if (m.kind === 'race' && !m.won) { toast('SO CLOSE! 🥈', `Next time! · +${m.reward} ⭐`); Sound.fanfare(); Voice.say('So close! You came second. Next time!'); }
   else { toast(m.kind === 'race' ? 'YOU WIN! 🏆' : 'GREAT JOB!', `Alhamdulillah · +${m.reward} ⭐`, true); Sound.fanfare(true); Voice.say(m.kind === 'race' ? 'You win! Alhamdulillah!' : 'Alhamdulillah! Great job!'); }
   if (m.kind === 'race' && m.won) P.raceWins = (P.raceWins || 0) + 1;
+  if (m.kind === 'deliver') setTimeout(() => goodDeed('YOU HELPED! 🤝', 'A family got their new recliner', 'You helped a family. That is so kind!'), 2500);
   $('starnum').textContent = P.stars; saveP();
   for (const s of newStickers()) toast('NEW STICKER!', `${s.e} ${s.n}`);
   G.missionT = 3.5;   // next mission after the celebration
@@ -508,6 +510,8 @@ function startDrive() {
   P.cars[playerSpec.id] = 1; $('starnum').textContent = P.stars; G.combo = 0; G.missionT = 0; G.starsRun = 0; G.saidStreet = ''; G.lastMasjid = null; G.redStop = G.greenSaid = G.redRun = null; G.lastPad = null; G.padT = 0; detachRecliner(); skids.clear();
   for (const k of ['roll', 'pitch', 'heave']) { S[k].x = 0; S[k].v = 0; } S.prevVf = 0; S.wasOff = false;
   if (W.road.isMap) W.road.ensure(body.x, body.z, true); else W.road.ensure(G.idx);   // the start area all at once, then one step per frame
+  hearts = 0; refreshHearts(); G.cleanM = 0; G.stopDone = G.xingSeen = null;
+  { const today = new Date().toDateString(); if (P.lastDay !== today) { P.lastDay = today; P.days = (P.days || 0) + 1; P.stars += 10; setTimeout(() => { toast('DAILY GIFT 🎁', `Welcome back! +10 ⭐`); Sound.fanfare(); }, 2500); } }
   skill.reset(); skillEl.classList.add('hidden'); traps.reset(); race.clear(); bay.hide(); $('racebox').classList.add('hidden'); $('count').classList.add('hidden');
   startMission();
 }
@@ -528,34 +532,35 @@ function toMenu() {
   detachRecliner(); marker.visible = false; hideVan(); removeStars('mission'); race.clear(); bay.hide(); traps.reset(); skillEl.classList.add('hidden'); $('racebox').classList.add('hidden'); $('count').classList.add('hidden'); G.route = null; updateGuide(null); $('toast').classList.add('hidden'); toastQ.length = 0; toastBusy = false;
   saveP(); refreshBook();
 }
+// put the car back on the road if it gets stuck somewhere (F key / test helper)
 function repairCar() {
   if (state !== 'drive') return;
-  G.damage = 0; G.totaled = false; G.spin = 0; $('totaled').classList.add('hidden');
+  G.damage = 0; G.totaled = false; G.spin = 0;
   const near = W.road.nearest(body.x, body.z, G.idx);
   if (W.road.isMap) { body.x = near.px; body.z = near.pz; body.h = near.h; }
   else { const p = W.road.pointAt(near.s + 2); body.x = p.x + p.rx * LANES[1]; body.z = p.z + p.rz * LANES[1]; body.h = p.h; }
-  body.vx = body.vz = 0; body.yawRate = 0;
-  applyDamageLook(); Sound.whoosh();
+  body.vx = body.vz = 0; body.yawRate = 0; CAM.init = false;
+  Sound.whoosh();
 }
-function applyDamageLook() {
-  if (!player) return;
-  const d = G.damage / 100;
-  player.userData.paint.forEach((m) => { m.color.setHex(COLORS[settings.color]).lerp(new THREE.Color(0x303030), d * 0.45); m.roughness = 0.32 + d * 0.5; });
-  $('dmgfill').style.width = (100 - G.damage).toFixed(0) + '%';
-  $('dmgfill').style.background = G.damage < 40 ? '#22c55e' : G.damage < 75 ? '#f59e0b' : '#ef4444';
+function applyDamageLook() { /* no damage in this game: the car always looks perfect */ }
+// ---- good-driver hearts: kind and careful driving fills a heart; five hearts make a Kind Driver star
+let hearts = 0;
+function refreshHearts(pop) { const hs = document.querySelectorAll('#hearts i'); hs.forEach((h, i) => { h.classList.toggle('on', i < hearts); if (pop && i === hearts - 1) { h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); } }); $('kindbar').classList.toggle('full', hearts >= 5); }
+function goodDeed(big, txt, say) {
+  if (hearts >= 5) return;
+  hearts++; P.hearts = (P.hearts || 0) + 1; refreshHearts(true); Sound.heart(); vib(20);
+  toast(big, txt + ' · 💛'); if (say) Voice.say(say, { min: 1200 });
+  if (hearts >= 5) setTimeout(() => { if (state !== 'drive') return; hearts = 0; P.kindStars = (P.kindStars || 0) + 1; P.stars += 20; $('starnum').textContent = P.stars; refreshHearts(); toast('KIND DRIVER! 💖', 'Five hearts · +20 ⭐', true); Sound.fanfare(true); Voice.say('MashaAllah! You are a kind and careful driver!'); for (const st of newStickers()) toast('NEW STICKER!', `${st.e} ${st.n}`); saveP(); }, 2600);
 }
 function nearMiss() { skill.add('CLOSE ONE!', 120); Sound.swish(); vib(15); P.nears = (P.nears || 0) + 1; missionEvent('near'); }
 function hit(closing) {
   if (closing < 1.5) return;
-  body.lastHitT = physTime;
-  if (closing > 3.5 && skill.crash()) { Sound.bump(0.3); }
-  const dmg = (closing - 1.5) * 4.2;      // ~10 m/s (36 km/h) knock = 36 damage → three of those total the car
-  G.damage = Math.min(100, G.damage + dmg);
-  G.shake = Math.max(G.shake, Math.min(1.2, closing * 0.08));
-  Sound.bump(Math.min(1, closing / 12)); vib(Math.min(220, 30 + closing * 12)); S.heave.v -= Math.min(1.5, closing * 0.08); S.pitch.v -= Math.min(0.8, closing * 0.05);
-  for (let i = 0; i < Math.min(12, closing); i++) emitSmoke(body.x, 0.9, body.z, 0.6);
-  applyDamageLook(); missionEvent('hit');
-  if (G.damage >= 100 && !G.totaled) { G.totaled = true; G.spin = (Math.random() < 0.5 ? -1 : 1) * 2.5; $('totaled').classList.remove('hidden'); }
+  body.lastHitT = physTime; G.cleanM = 0;
+  if (closing > 3.5) skill.crash();
+  G.shake = Math.max(G.shake, Math.min(0.5, closing * 0.04));
+  Sound.boop(Math.min(1, closing / 12)); vib(Math.min(60, 15 + closing * 3)); S.heave.v -= Math.min(0.8, closing * 0.05);
+  missionEvent('hit');
+  if (closing > 5 && physTime - (G.gentleT || -99) > 14) { G.gentleT = physTime; Voice.say(pick(["Oops! Let's drive gently.", 'Gently does it!', 'Careful, slow and gentle!']), { min: 3000 }); }
 }
 
 // ------------------------------------------------------------------ main loop
@@ -623,9 +628,13 @@ function update(dt) {
     if (isMap) { if ((G.frameN = (G.frameN || 0) + 1) % 20 === 0) G.suburb = W.road.suburbAt(body.x, body.z); const nm = near.onRoad && near.name ? near.name : ''; const txt = nm + (G.suburb ? (nm ? ' · ' : '') + G.suburb : ''); if (txt !== streetEl.textContent) streetEl.textContent = txt; if (nm && nm !== G.saidStreet && Math.abs(body.vf) > 3) { G.saidStreet = nm; Voice.say(nm, { min: 7000 }); }
       // Assalamu alaikum when passing a masjid
       if (G.frameN % 15 === 0 && physTime - (G.driveT0 || 0) > 20) { const mj = W.road.masjidNear(body.x, body.z, 75); if (mj && mj !== G.lastMasjid) { G.lastMasjid = mj; P.masjids = (P.masjids || 0) + 1; toast('🕌 Assalamu alaikum', mj.name); Voice.say('Assalamu alaikum! ' + mj.name); Sound.ping(0); } }
+      // stop signs: stop properly for a heart; zebra crossings: slow down for people walking
+      if (G.frameN % 6 === 0) { const v = Math.abs(body.vf); for (const sg of W.road.signs) { const dx = sg[0] - body.x, dz = sg[1] - body.z; if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue; const d = Math.hypot(dx, dz); const key = sg[0] + ',' + sg[1];
+        if (sg[2] === 'stop' && d < 14 && v < 1.0 && G.stopDone !== key && physTime - (G.driveT0 || 0) > 5) { G.stopDone = key; goodDeed('STOP SIGN! ✋', 'You stopped properly', 'Well done! You stopped at the stop sign.'); }
+        if (sg[2] === 'xing' && d < 8 && G.xingSeen !== key) { G.xingSeen = key; if (v * 3.6 < 32 && v > 0.5) goodDeed('CROSSING 🚸', 'Slow for people walking', 'Good! Slow down at the crossing.'); else if (v * 3.6 > 45) Voice.say('Slow down at the crossing!', { min: 8000 }); } } }
       // traffic lights: learn red = stop, green = go (a star bonus for a proper stop)
       { const [pfx, pfz] = body.fwd(); const tl = W.road.lightAhead(body.x, body.z, pfx, pfz); const v = Math.abs(body.vf);
-        if (tl && tl.state === 'r' && tl.dist > 2 && tl.dist < 26 && v < 0.6 && G.redStop !== tl.key) { G.redStop = tl.key; P.goodStops = (P.goodStops || 0) + 1; P.stars += 5; $('starnum').textContent = P.stars; toast('GOOD STOP! 🛑', 'Red means STOP · +5 ⭐'); Sound.fanfare(); Voice.say('Good stop! Red means stop.'); }
+        if (tl && tl.state === 'r' && tl.dist > 2 && tl.dist < 26 && v < 0.6 && G.redStop !== tl.key) { G.redStop = tl.key; P.goodStops = (P.goodStops || 0) + 1; P.stars += 5; $('starnum').textContent = P.stars; goodDeed('GOOD STOP! 🛑', 'Red means STOP · +5 ⭐', 'Good stop! Red means stop.'); }
         if (tl && tl.state === 'g' && G.redStop === tl.key && G.greenSaid !== tl.key) { G.greenSaid = tl.key; toast('GREEN! 🟢', 'Green means GO'); Voice.say('Green means go!'); }
         if (tl && tl.state === 'r' && tl.dist < 1.5 && v > 5 && G.redRun !== tl.key) { G.redRun = tl.key; toast('OOPS! 🚦', 'Red means STOP'); Voice.say('Oops! Red means stop. Green means go.'); } }
     }
@@ -640,9 +649,7 @@ function update(dt) {
       if (G.air > 0) { G.airT += dt; G.jumpY += G.jumpV * dt; G.jumpV -= 16 * dt; if (G.jumpY <= 0) { G.jumpY = 0; G.air = 0; skill.add(G.airT > 0.9 ? 'BIG AIR!' : 'AIR TIME!', 80 + G.airT * 220); S.heave.v -= 2.5; S.pitch.v += 0.6; Sound.bump(0.5); vib(50); G.shake = Math.max(G.shake, 0.5); } } }
     // speed humps: a thump and a bounce when you cross one too fast
     if (isMap) { const hp = W.road.humpAt(body.x, body.z); if (hp && hp !== G.lastHump) { G.lastHump = hp; const v = Math.abs(body.vf); if (v > 4) { S.heave.v += Math.min(1.6, v * 0.09); S.pitch.v -= Math.min(0.5, v * 0.02); Sound.bump(Math.min(0.6, v / 30)); vib(Math.min(60, v * 2)); if (v > 12) { body.vx *= 0.93; body.vz *= 0.93; } } } else if (!hp) G.lastHump = null; }
-    // a damaged car wanders and loses power
-    const dmgF = G.damage / 100;
-    if (dmgF > 0.5 && !G.totaled) { body.steer += Math.sin(clock.elapsedTime * 7) * (dmgF - 0.5) * 0.5; }
+    const dmgF = 0;
     body.update(dt, maxSpeed * (1 - dmgF * 0.45), spec.accel * (1 - dmgF * 0.5), spec.handling, G.boosting);
     G.dist += Math.max(0, body.vf) * dt;
     { const dm = skill.drift(dt, body.drift, Math.abs(body.vf), !(G.air > 0) && !G.totaled)   /* grass slides count too */; if (dm) { P.driftM = (P.driftM || 0) + dm; missionEvent('driftm', dm); } }
@@ -679,6 +686,8 @@ function update(dt) {
         const blocked = aheadD > 0 && aheadD < 16 && sideD < 3;
         // queue behind other traffic and hold at red lights (so the kid sees cars stop and go too)
         let queued = false; for (const o of traffic) { if (o === t || !o.active || !o.body) continue; const ddx = o.body.x - b.x, ddz = o.body.z - b.z; const ah = ddx * tfx + ddz * tfz; if (ah > 0 && ah < 12 && Math.abs(ddx * tfz - ddz * tfx) < 2.6) { queued = true; break; } }
+        { const pa = -aheadD; const pcos = Math.cos(angDiff(b.h, body.h)); const pv = Math.abs(body.vf);
+          if (pa > 3 && pa < 18 && sideD < 2.6 && pcos > 0.8 && pv > 0.8 && pv < (t.spd || 0) + 1.5) { t.patT = (t.patT || 0) + dt; if (t.patT > 4.5 && !t.patDone) { t.patDone = true; goodDeed('PATIENT DRIVER 🙂', 'You waited nicely behind the car', 'Patient driving! Well done.'); } } else t.patT = 0; }
         const red = W.road.agentRed(ag);
         const want = blocked ? Math.max(0, Math.abs(body.vf) - 1) : (queued || red) ? 0 : ag.speed * (t.hurry > 0 ? 1.35 : 1);
         t.spd = (t.spd == null ? ag.speed : t.spd) + (want - (t.spd == null ? ag.speed : t.spd)) * Math.min(1, (want < (t.spd || 0) ? 5 : 1.6) * dt); const target = t.spd;
@@ -737,8 +746,7 @@ function update(dt) {
     }
     for (const w of player.userData.wheels) { w.userData.spin.rotation.x -= (body.vf * dt) / w.userData.radius; if (w.userData.front) w.rotation.y = -body.steerAngle; }
     player.userData.glow.material.opacity = G.boosting ? 0.8 : 0;
-    // smoke from the bonnet when badly damaged
-    smokeAcc += dt * (G.totaled ? 14 : G.damage > 40 ? (G.damage - 40) / 60 * 8 : 0);
+    smokeAcc = 0;
     const [fx, fz] = body.fwd();
     while (smokeAcc >= 1) { smokeAcc -= 1; emitSmoke(body.x + fx * (spec.len / 2 - 0.6), 0.9, body.z + fz * (spec.len / 2 - 0.6), G.totaled ? 1.4 : 0.8); }
 
@@ -763,13 +771,14 @@ function update(dt) {
     const stepM = Math.max(0, body.vf) * dt; const kmh = Math.abs(body.vf) * 3.6;
     P.km += stepM / 1000; P.worlds[W.currentName] = (P.worlds[W.currentName] || 0) + stepM / 1000; if (W.night) P.nightKm += stepM / 1000;
     if (kmh > P.bestKmh) P.bestKmh = kmh;
+    G.cleanM = (G.cleanM || 0) + stepM; if (G.cleanM > 900) { G.cleanM = 0; P.gentleKm = (P.gentleKm || 0) + 1; goodDeed('GENTLE DRIVER 🐢', '900 m with no bumps', pick(['Lovely gentle driving!', 'Careful driver, well done!'])); }
     missionEvent('dist', stepM); missionEvent('speed', kmh); missionEvent('pos', [body.x, body.z]);
     { const bk = skill.update(dt); if (bk) { P.stars += bk.stars; P.bestChain = Math.max(P.bestChain || 0, bk.pts); $('starnum').textContent = P.stars; $('sklabel').textContent = `+${bk.stars} ⭐ BANKED`; $('skpts').textContent = bk.pts.toLocaleString(); skillHideT = 1.4; Sound.ping(6); missionEvent('bank', bk.pts); if (bk.pts >= 600) Voice.say(pick(['Awesome combo!', 'Amazing!', 'Super driving!']), { min: 4000 }); } }
     if (skillHideT > 0) { skillHideT -= dt; if (skillHideT <= 0) skillEl.classList.add('hidden'); } else if (!skill.live() && !skill.drifting && !skillEl.classList.contains('hidden') && skill.t <= 0) skillEl.classList.add('hidden');
     if (!isMap) { const tr = traps.update(W.road, G.s, kmh, spec.maxKmh); if (tr) {
       const st = '⭐'.repeat(tr.rating) || '—'; const bonus = [0, 3, 6, 12][tr.rating]; P.stars += bonus; $('starnum').textContent = P.stars;
-      if (tr.rating) { skill.add('SPEED TRAP', tr.rating * 70); if (tr.rating === 3) P.trap3 = (P.trap3 || 0) + 1; }
-      toast(`🚨 ${tr.kmh} km/h  ${st}`, tr.rating ? `Speed trap! +${bonus} ⭐` : `Go faster! ⭐ at ${tr.need[0]} km/h`); Sound.ping(tr.rating * 3); Voice.say(tr.rating === 3 ? 'Three stars! Super fast!' : tr.rating ? `${NUM_WORDS[tr.rating]} ${tr.rating === 1 ? 'star' : 'stars'}!` : 'Go faster!', { min: 2000 }); missionEvent('trap', tr.rating); } }
+      if (tr.rating) { skill.add('ZOOM GATE', tr.rating * 70); if (tr.rating === 3) P.trap3 = (P.trap3 || 0) + 1; }
+      toast(`⚡ ${tr.kmh} km/h  ${st}`, tr.rating ? `Zoom gate! +${bonus} ⭐` : `Go faster! ⭐ at ${tr.need[0]} km/h`); Sound.ping(tr.rating * 3); Voice.say(tr.rating === 3 ? 'Three stars! Super fast!' : tr.rating ? `${NUM_WORDS[tr.rating]} ${tr.rating === 1 ? 'star' : 'stars'}!` : 'Go faster!', { min: 2000 }); missionEvent('trap', tr.rating); } }
     if (race.on) { const ev = race.update(dt, body, G.s, traffic, hit); const ce = $('count');
       if (ev && ev.type === 'beep') { ce.textContent = ev.n; ce.classList.remove('hidden', 'go', 'tick'); void ce.offsetWidth; ce.classList.add('tick'); Sound.beep(false); Voice.say(NUM_WORDS[ev.n] || String(ev.n), { min: 300 }); }
       if (ev && ev.type === 'go') { ce.textContent = 'GO!'; ce.classList.remove('hidden', 'tick'); ce.classList.add('go'); void ce.offsetWidth; ce.classList.add('tick'); Sound.beep(true); vib(60); setTimeout(() => ce.classList.add('hidden'), 900); }

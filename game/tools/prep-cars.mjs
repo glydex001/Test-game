@@ -23,6 +23,8 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 });
 
 // yaw: extra rotation (degrees) applied after auto-aligning the long axis to Z. 0 or 180 — checked visually.
+const W = /wheel|tyre|tire|rim(?!ary)|velg|roda|pneu|rueda/i;
+const NEWCARS = JSON.parse(fs.readFileSync(new URL('./newcars.json', import.meta.url), 'utf8')).map((c) => ({ wheelAuto: true, wheel: W, drop: /steering|interior|engine|seat|driver|person|people|human/i, bodyAuto: true, hiRatio: 0.5, loRatio: 0.12, ...c, wheel: c.wheel ? new RegExp(c.wheel, 'i') : W, body: c.body ? new RegExp(c.body, 'i') : /^$/ }));
 export const CARS = [
   { id: 'ferrari458', src: 'ferrari458.glb', length: 4.53, yaw: 0, wheel: /^(wheel|rim|tire)/i, body: /^Body_Color$/i, drop: /steering/i },
   { id: 'aventador', src: 'aventador.glb', length: 4.78, yaw: 180, wheel: /tyre|rim_t0a|wheelhub|discrotor/i, body: /^Mt_Body$/i, drop: /steering|caliper|rim_t0b/i },
@@ -39,6 +41,8 @@ export const CARS = [
   { id: 'challenger', loRatio: 0.08, src: 'challenger.glb', length: 5.03, yaw: 180, wheel: /Wheel1A_3D|3DWheel/i, wheelMat: /Wheel1A_3D/i, body: /Paint_Material1$|Coloured_Material1$/i, drop: /steering/i, hiRatio: 0.7 },
   { id: 'gtr', loRatio: 0.027, src: 'gtr.glb', length: 4.71, yaw: 180, wheelAuto: true, body: /^CarPaint$/i, drop: /steering/i, hiRatio: 0.3 },
   { id: 'lancia037', loRatio: 0.18, src: 'lancia037.glb', length: 3.92, yaw: 180, wheelAuto: true, body: /Meshpart1Mtl/i, drop: /steering|Iphone/i, hiRatio: 1 },
+  // ---- v2: everyday cars to supercars (Sketchfab CC-BY via github.com/pedrosoandre/carros; credits in README)
+  ...NEWCARS,
 ];
 
 const V = (x, y, z) => vec3.fromValues(x, y, z);
@@ -290,6 +294,21 @@ async function prep(cfg) {
 
   // ---- materials: name the body material so the game can recolour it
   let bodyFound = 0;
+  if (cfg.bodyAuto && !root.listMaterials().some((m) => cfg.body.test(m.getName() || ''))) {
+    // the paint = the material covering the most outside area (not glass, chrome, tyres, lights, black trim)
+    const area = new Map();
+    for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) {
+      const m = p.getMaterial(); if (!m) continue; const nm = m.getName() || '';
+      if (/glass|chrome|tyre|tire|rim|wheel|light|lamp|interior|black|mirror|plate|grill|grille|carbon|rubber|disc|brake|logo|badge|seat|under/i.test(nm)) continue;
+      if (m.getAlphaMode() === 'BLEND' || m.getMetallicFactor() > 0.9) continue;
+      const c = m.getBaseColorFactor(); if (c[0] + c[1] + c[2] < 0.12) continue;
+      const pos = p.getAttribute('POSITION').getArray(); const idx = p.getIndices() ? p.getIndices().getArray() : null; const n = idx ? idx.length : pos.length / 3; let A = 0;
+      for (let i = 0; i < n; i += 3) { const a = (idx ? idx[i] : i) * 3, b = (idx ? idx[i + 1] : i + 1) * 3, c2 = (idx ? idx[i + 2] : i + 2) * 3; const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c2] - pos[a], vy = pos[c2 + 1] - pos[a + 1], vz = pos[c2 + 2] - pos[a + 2]; A += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; }
+      area.set(m, (area.get(m) || 0) + A);
+    }
+    const best = [...area.entries()].sort((x, y) => y[1] - x[1])[0];
+    if (best && !best[0].getBaseColorTexture()) { best[0].setName('BODY_PAINT'); bodyFound = 1; if (process.env.DEBUG) console.log('  auto-paint', best[1].toFixed(1)); }
+  }
   for (const m of root.listMaterials()) if (cfg.body.test(m.getName() || '')) { m.setName('BODY_PAINT' + (bodyFound ? '_' + bodyFound : '')); bodyFound++; }
 
   // ---- optimise
