@@ -12,7 +12,7 @@ Download the newest `GlydeXRacing-v1.N.apk` from the Releases page onto the phon
 
 ## Playing
 
-- Landscape only. Steering wheel (drag to turn, springs back), **GO** and **STOP** pedals, 📣 horn, ⚡ boost, 🎥 changes camera,
+- Landscape only. Steering wheel (drag to turn, springs back), **GO** and **STOP** pedals, 📣 horn, ⚡ boost (on the left, next to the wheel, so it works while the right thumb holds GO), 🎥 changes camera,
   📸 takes a photo (saved to the phone's Pictures/Glyde-X Racing album). The garage has a 🎡/🕹️ switch to use big ◀ ▶ buttons instead of the wheel.
 - Driving (v2): a proper tyre model — grip that peaks and then lets go, weight moving to the nose under braking and to the
   tail under power, a six-speed gearbox with real revs (the engine sound follows them, with exhaust pops on hard upshifts),
@@ -37,7 +37,8 @@ Download the newest `GlydeXRacing-v1.N.apk` from the Releases page onto the phon
   You start at the Engen garage on Flamingo Street; the mini-map shows streets and landmarks. The Glyde-X showroom stands
   at its real address (1B Louis Industrial Road, Eikenhof), and the masjids, mall entrances and big double-storey houses are
   real 3D models placed on their footprints.
-- Islamic touches: the travel dua (with Bismillah) is shown before every drive — tap **Bismillah** to go; "Assalamu alaikum"
+- Grass and sand: the car keeps rolling at a good pace (about half its top speed), a bit slidier, with a gentle rumble. Lenasia streets are drawn wider than the bare tarmac so they are easier to stay on.
+- Islamic touches: the travelling dua (Subhanalladhi sakhkhara lana hadha…) is shown and read aloud before every drive — in Arabic when the phone has an Arabic voice — tap **Bismillah** to go; "Assalamu alaikum"
   when you pass a masjid; "Alhamdulillah" when a mission is done.
 - Learning for a 5-year-old (🗣️ voice can be switched off in the garage): the phone reads out car names, colours, street names,
   counts the stars, each mission teaches a letter ("M is for Masjid"), and traffic lights teach red = STOP / green = GO

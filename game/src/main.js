@@ -304,6 +304,7 @@ function applyControlsMode() {
   $('leftpad').classList.toggle('hidden', wheel); $('wheel').classList.toggle('hidden', !wheel);
   $('rightpad').classList.toggle('pedals', wheel);
   $('optCtl').textContent = wheel ? '🎡' : '🕹️';
+  $('leftextras').classList.toggle('btns', !wheel);
 }
 window.addEventListener('keydown', (e) => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
@@ -644,7 +645,7 @@ function update(dt) {
     if (dmgF > 0.5 && !G.totaled) { body.steer += Math.sin(clock.elapsedTime * 7) * (dmgF - 0.5) * 0.5; }
     body.update(dt, maxSpeed * (1 - dmgF * 0.45), spec.accel * (1 - dmgF * 0.5), spec.handling, G.boosting);
     G.dist += Math.max(0, body.vf) * dt;
-    { const dm = skill.drift(dt, body.drift, Math.abs(body.vf), !body.offRoad && !(G.air > 0) && !G.totaled); if (dm) { P.driftM = (P.driftM || 0) + dm; missionEvent('driftm', dm); } }
+    { const dm = skill.drift(dt, body.drift, Math.abs(body.vf), !(G.air > 0) && !G.totaled)   /* grass slides count too */; if (dm) { P.driftM = (P.driftM || 0) + dm; missionEvent('driftm', dm); } }
 
     // ---- guardrail walls (country / desert / snow); the city uses buildings instead
     if (!isMap && (W.current.guardrail || W.current.poles)) {
@@ -654,7 +655,7 @@ function update(dt) {
         const side = Math.sign(n2.d); const pen = Math.abs(n2.d) + body.halfW - lim;
         body.x -= n2.rx * side * pen; body.z -= n2.rz * side * pen;
         const vn = body.vx * n2.rx * side + body.vz * n2.rz * side;   // speed into the wall
-        if (vn > 0) { body.vx -= vn * n2.rx * side * 1.3; body.vz -= vn * n2.rz * side * 1.3; hit(vn); body.yawRate -= side * Math.min(1.5, vn * 0.1); }
+        if (vn > 0) { body.vx -= vn * n2.rx * side * 1.3; body.vz -= vn * n2.rz * side * 1.3; hit(vn); body.yawRate *= 0.5; }   // a rail glances the car back in line rather than spinning it
         // scraping along the rail slows you
         body.vx *= 1 - 0.6 * dt; body.vz *= 1 - 0.6 * dt;
       }

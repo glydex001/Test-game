@@ -332,3 +332,16 @@ button { border: 0; outline: 0; font-family: inherit; font-weight: 700; cursor: 
   #mapbox { top: 52px; width: 96px; } #minimap { width: 96px; height: 96px; } #street { font-size: 11px; margin-top: 4px; }
   #mission { font-size: 13px; max-width: 250px; } #mtext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 }
+
+/* boost on the left, just right of the steering wheel, so it can be pressed while the right thumb holds GO */
+#leftextras { position: absolute; left: 252px; bottom: 22px; width: 84px; height: 110px; }
+#leftextras.btns { left: 282px; }
+#leftextras #btnBoost { position: absolute; left: 0; bottom: 0; right: auto; width: 80px; height: 80px; font-size: 36px; }
+#leftextras #boostbar { position: absolute; left: 4px; right: auto; bottom: 92px; width: 72px; }
+#extras #btnHorn { right: 0; }
+@media (min-height: 421px) and (max-height: 560px) { #leftextras { left: 232px; } }
+@media (max-height: 420px) {
+  #leftextras { left: 190px; bottom: 16px; } #leftextras.btns { left: 226px; }
+  #leftextras #btnBoost { width: 66px; height: 66px; font-size: 30px; } #leftextras #boostbar { bottom: 76px; width: 60px; }
+}
+@media (max-height: 420px) { #extras { bottom: 176px; } }

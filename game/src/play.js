@@ -19,7 +19,7 @@ export class Skill {
   }
   // call every frame with the slide angle (rad) and speed (m/s); returns metres drifted this frame
   drift(dt, angle, speed, onRoad) {
-    const on = onRoad && angle > 0.2 && speed > 9;
+    const on = onRoad && angle > 0.15 && speed > 9;
     if (on) {
       const m = speed * dt; this.driftM += m; this.driftPts += m * (2 + angle * 6); this.drifting = 1; this.endT = 0.35;
       this.label = 'DRIFT'; this.t = Math.max(this.t, 2.2); this.show(); return m;

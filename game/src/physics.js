@@ -160,7 +160,7 @@ export class SimCar extends CarBody {
   step(dt, maxSpeed, accel, handling, boost) {
     const [fx, fz] = this.fwd(); const [rx, rz] = this.right();
     let vf = this.vx * fx + this.vz * fz, vl = this.vx * rx + this.vz * rz, r = this.yawRate;
-    const sp = Math.abs(vf); const top = maxSpeed * (boost ? 1.3 : 1) * (this.offRoad ? 0.62 : 1);
+    const sp = Math.abs(vf); const top = maxSpeed * (boost ? 1.3 : 1) * (this.offRoad ? 0.55 : 1);
     // pedals are on/off buttons: ease them in like a real foot
     this.thr += (this.throttle - this.thr) * Math.min(1, (this.throttle > this.thr ? 5 : 10) * dt);
     this.brk += (this.brake - this.brk) * Math.min(1, (this.brake > this.brk ? 7 : 12) * dt);

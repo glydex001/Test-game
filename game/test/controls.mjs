@@ -189,15 +189,16 @@ if (run('play')) {
   const gas = await centre('#btnGas'); await touch.start(gas.x, gas.y, 1); await simWait(4);
   const d0 = await k(() => window.__kidcars.P.driftM || 0);
   let maxSlide = 0;
-  await k(() => { window.__kidcars.body().steer = 0; });
+  // start the slide from the middle of a straight-ish bit of road at ~110 km/h (the test can't steer round bends)
+  await k(() => { const g = window.__kidcars; g.G.damage = 0; const p = g.world().road.pointAt(g.G.s + 5); const b = g.body(); b.x = p.x; b.z = p.z; b.h = p.h; b.vx = p.fx * 31; b.vz = p.fz * 31; b.yawRate = 0; });
   const w = await centre('#wheel'); const R = w.w * 0.42;
   await touch.start(w.x, w.y - R, 0); for (let i = 1; i <= 10; i++) { const a = (-90 + 12 * i) * Math.PI / 180; await touch.move(w.x + Math.cos(a) * R, w.y + Math.sin(a) * R, 0); }
   const br = await centre('#btnBrake'); await touch.end(1); await touch.start(br.x, br.y, 1); await simWait(0.5); await touch.end(1); await touch.start(gas.x, gas.y, 1);
-  for (let i = 0; i < 6; i++) { await simWait(0.2); maxSlide = Math.max(maxSlide, await k(() => window.__kidcars.body().drift)); }
+  const trace = []; for (let i = 0; i < 6; i++) { await simWait(0.2); const q = await k(() => { const g = window.__kidcars, b = g.body(); return { d: +b.drift.toFixed(2), off: b.offRoad, v: Math.round(b.vf), air: g.G.air, tot: g.G.totaled, dm: +(g.skill.driftM || 0).toFixed(1) }; }); trace.push(q); maxSlide = Math.max(maxSlide, q.d); }
   await touch.end(0); await simWait(1.2); await touch.end(1);
   const d1 = await k(() => window.__kidcars.P.driftM || 0);
   check('braking into a turn at speed makes the car slide (a drift)', maxSlide > 0.2, `max slide ${(maxSlide * 57.3).toFixed(0)}°`);
-  check('a drift scores drift metres', d1 > d0, `${d0.toFixed(1)} → ${d1.toFixed(1)} m`);
+  check('a drift scores drift metres', d1 > d0, `${d0.toFixed(1)} → ${d1.toFixed(1)} m ${JSON.stringify(trace)}`);
   // speed trap: put one just ahead and drive through it
   await k(() => { const g = window.__kidcars; g.G.damage = 0; g.G.totaled = false; });
   await page.keyboard.press('KeyF');
