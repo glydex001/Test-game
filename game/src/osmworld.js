@@ -20,6 +20,7 @@ export class OsmWorld {
     this.scene = scene; this.style = style; this.data = data; this.M = style.mats;
     this.group = new THREE.Group(); scene.add(this.group);
     this.nodes = data.nodes; this.roads = data.roads;
+    if (!data.widened) { for (const r of this.roads) r.w = r.t === 'track' ? r.w * 1.15 : r.t === 'service' ? r.w * 1.3 : r.w * 1.45; data.widened = true; }
     this.suburbs = data.suburbs || []; this.signs = data.signs || []; this.tlHeads = [];
     this.hasRails = false; this.isMap = true;
     this.tiles = new Map(); this.roadMeshes = new Map(); this.areaMeshes = new Map(); this.signCache = new Map(); this.signMats = [];
@@ -648,8 +649,6 @@ export class OsmWorld {
     if (b.p.length < 3) return null;
     const st = this.style; const LM = st.lenMats; const label = b.k + ' ' + (b.am || '') + ' ' + (b.shop || '') + ' ' + (b.name || '');
     const isMosque = b.rel === 'muslim' || /masjid|mosque|islam|jumma|sufi|musallah/i.test(label) || (b.k === 'mosque');
-    const isTemple = b.rel === 'hindu' || /temple|koil|mandir|sai centre|hindu/i.test(label);
-    const isChurch = b.rel === 'christian' || /church|chapel|catholic|kingdom hall/i.test(label);
     const isMall = /mall|supermarket|plaza|shopping|centre|center|hyper|spar|pick n pay|checkers|shoprite/i.test(label) && !/school|clinic|community|civic|sports|recreation|health/i.test(label);
     const isShop = !isMall && /retail|commercial|shop|kfc|mcdonald|hardware|station|store|pharmacy|chemist|butcher|cafe|restaurant|takeaway/i.test(label);
     const isSchool = /school|college|madressa|madrasah|academy/i.test(label);
@@ -669,23 +668,22 @@ export class OsmWorld {
       const e = this.entranceEdge(b);
       if (e) { const big = area > 6000 && hasLandmark('bigmall'); const id = big ? 'bigmall' : 'mall'; const P = LANDMARKS[id]; const S = big ? Math.max(40, Math.min(64, e.L * 0.9)) : Math.max(24, Math.min(36, e.L * 0.9)); const sy = Math.min(S, 11 / P.h);
         mallLM = { id, x: e.mx + e.nx * (0.6 - P.d * S / 2), z: e.mz + e.nz * (0.6 - P.d * S / 2), yaw: Math.atan2(e.nx, e.nz), sx: S, sy, sz: S }; this.lm.push(mallLM); }
-    } else if ((isTemple && hasLandmark('temple')) || (isChurch && hasLandmark('church')) || (isSchool && hasLandmark('school') && area > 350)) {
-      const id = isTemple ? 'temple' : isChurch ? 'church' : 'school'; const ob = obbOf(b.p); const nr0 = this.nearest(c0[0], c0[1]);
-      const opts = id === 'temple' ? { min: 9, maxH: 24, stretch: 1.25 } : id === 'church' ? { min: 7, maxH: 20, stretch: 1.3 } : { min: 16, maxH: 8, stretch: 1.6 };
-      lmFit = fitLandmark(id, ob, nr0.px != null ? nr0.px : c0[0] + 1, nr0.px != null ? nr0.pz : c0[1], opts);
-      if (lmFit) { this.lm.push(lmFit); h = area / (4 * ob.hw * ob.hl) > 0.72 ? 0 : (id === 'school' ? 3.4 : 2.4); }
+    } else if (isSchool && hasLandmark('school') && area > 350) {
+      const ob = obbOf(b.p); const nr0 = this.nearest(c0[0], c0[1]);
+      lmFit = fitLandmark('school', ob, nr0.px != null ? nr0.px : c0[0] + 1, nr0.px != null ? nr0.pz : c0[1], { min: 16, maxH: 8, stretch: 1.6 });
+      if (lmFit) { this.lm.push(lmFit); h = area / (4 * ob.hw * ob.hl) > 0.72 ? 0 : 3.4; }
     }
     const shape = new THREE.Shape(b.p.map((p) => new THREE.Vector2(p[0], -p[1])));
     const geo = h > 0 ? new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }) : null; if (geo) geo.rotateX(-Math.PI / 2);
     // wall uvs: ExtrudeGeometry's side uvs are in metres already (u along the wall, v up) → scale to texture tiles
     if (geo) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) { uv.setXY(i, uv.getX(i) / 9, uv.getY(i) / (h > 7 ? h / 2 : h)); } }
     const house = hash(b.c[0] | 0, b.c[1] | 0, 9); const houseMat = house < 0.4 ? LM.arch : house < 0.75 ? LM.brick : LM.modern;
-    const mat = isMosque ? LM.mosque : (isTemple || isChurch) ? this.mat.white : isMall ? LM.mall : isShop ? LM.shops : (isSchool || isInstit || isFlats) ? LM.flats : h > 7.5 ? LM.flats : houseMat;
+    const mat = isMosque ? LM.mosque : isMall ? LM.mall : isShop ? LM.shops : (isSchool || isInstit || isFlats) ? LM.flats : h > 7.5 ? LM.flats : houseMat;
     const g = new THREE.Group();
     if (geo) { const m = new THREE.Mesh(geo, [this.mat.roofFlat, mat]); m.castShadow = true; m.receiveShadow = true; g.add(m); }
     const c = b.c;
     // pitched tile roofs on ordinary houses that are roughly rectangular
-    if (!isMosque && !isTemple && !isChurch && !isMall && !isShop && !isSchool && !isInstit && !isFlats && h <= 7 && b.p.length <= 6 && span > 5) {
+    if (!isMosque && !isMall && !isShop && !isSchool && !isInstit && !isFlats && h <= 7 && b.p.length <= 6 && span > 5) {
       const ob = obbOf(b.p); const roof = new THREE.Mesh(this.roofGeo, this.mat.roof); roof.position.set(ob.x, h, ob.z); roof.rotation.y = ob.h; roof.scale.set((ob.hw + 0.5) * 2 * Math.SQRT1_2, 1.8 + ob.hw * 0.15, (ob.hl + 0.5) * 2 * Math.SQRT1_2); roof.castShadow = true; roof.userData.shared = true; g.add(roof);
     }
     // landmark shapes so places are recognisable from the road
@@ -709,11 +707,6 @@ export class OsmWorld {
       // arched entrance portico on the side nearest the road
       const nr = this.nearest(c[0], c[1]); const e = this.roadEdge(b, nr);
       if (e) { const pw = Math.min(10, e.L * 0.6); const por = new THREE.Mesh(new THREE.BoxGeometry(pw, Math.min(h, 5.5), 2.4), [LM.mosque, LM.mosque, this.mat.roofFlat, this.mat.roofFlat, LM.mosque, LM.mosque]); por.position.set(e.mx + e.nx * 1.3, Math.min(h, 5.5) / 2, e.mz + e.nz * 1.3); por.rotation.y = Math.atan2(e.nx, e.nz); por.castShadow = true; g.add(por); }
-    } else if (isTemple && !lmFit) {
-      for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.6, 2.6 - k * 0.8), Math.max(1.0, 3.4 - k * 0.8), 2.2, 4), k === 2 ? this.mat.gold : this.mat.white); sp.position.set(c[0], h + 1.1 + k * 2.2, c[1]); sp.rotation.y = Math.PI / 4; sp.castShadow = true; g.add(sp); }
-    } else if (isChurch && !lmFit) {
-      const tw = new THREE.Mesh(new THREE.BoxGeometry(3.2, h + 5, 3.2), this.mat.white); tw.position.set(bb[0] + 2, (h + 5) / 2, bb[1] + 2); tw.castShadow = true; g.add(tw);
-      const sp = new THREE.Mesh(new THREE.ConeGeometry(2.3, 4.5, 4), this.mat.roofFlat); sp.position.set(bb[0] + 2, h + 7.2, bb[1] + 2); sp.rotation.y = Math.PI / 4; g.add(sp);
     } else if (isMall) {
       // parapet band + entrance canopy + roof plant
       const nr = this.nearest(c[0], c[1]); const e = this.roadEdge(b, nr);
@@ -722,7 +715,7 @@ export class OsmWorld {
       const plant = new THREE.Mesh(new THREE.BoxGeometry(Math.max(4, span * 0.25), 2, Math.max(4, span * 0.25)), this.mat.roofFlat); plant.position.set(c[0], h + 1, c[1]); g.add(plant);
     }
     // Glyde-X rooftop board on malls and big flat-roofed buildings
-    if ((isMall || isShop || isFlats || isInstit) && !lmFit && !isTemple && !isChurch && !isMosque && area > 500 && hash(c[0] | 0, c[1] | 0, 21) < 0.6) {
+    if ((isMall || isShop || isFlats || isInstit) && !lmFit && !isMosque && area > 500 && hash(c[0] | 0, c[1] | 0, 21) < 0.6) {
       const nr = this.nearest(c[0], c[1]); const e = this.roadEdge(b, nr);
       if (e) { const M = this.M; const sc = Math.min(1, e.L / 14); const sg = new THREE.Mesh(M.bbPanelGeo, [M.rail, M.rail, M.rail, M.rail, M.billboards[(b.c[0] | 0) % 6 < 0 ? 0 : Math.abs(b.c[0] | 0) % 6], M.rail]);
         sg.scale.set(sc, 0.75, 1); sg.position.set(e.mx - e.nx * 2.5, h + 2.4, e.mz - e.nz * 2.5); sg.rotation.y = Math.atan2(e.nx, e.nz); sg.userData.shared = true; g.add(sg);
@@ -733,7 +726,7 @@ export class OsmWorld {
       const nr = this.nearest(c[0], c[1]); const e = this.roadEdge(b, nr);
       if (e) {
         const w = Math.min(isMall ? 22 : 16, Math.max(6, e.L * 0.8)); const hh = w * (isMall ? 0.14 : 0.16);
-        const tex = this.nameTexture(b.name, isMosque ? '🕌' : isTemple ? '🛕' : isChurch ? '⛪' : isSchool ? '🏫' : isMall ? '🛍️' : isInstit ? '🏛️' : '');
+        const tex = this.nameTexture(b.name, isMosque ? '🕌' : isSchool ? '🏫' : isMall ? '🛍️' : isInstit ? '🏛️' : '');
         const board = new THREE.Mesh(new THREE.BoxGeometry(w, hh, 0.25), [this.mat.navy, this.mat.navy, this.mat.navy, this.mat.navy, tex, tex]);
         const by = lmFit ? Math.min(h + hh / 2 + 0.4, 1.2) : h + hh / 2 + 0.4; const push = lmFit ? 1.2 : 0.3;
         board.position.set(e.mx + e.nx * push, by, e.mz + e.nz * push); board.rotation.y = Math.atan2(e.nx, e.nz); g.add(board);

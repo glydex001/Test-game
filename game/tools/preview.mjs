@@ -10,7 +10,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(res);
 }).listen(8766);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
 page.on('console', (m) => console.log('console:', m.type(), m.text().slice(0,300))); page.on('pageerror', (e) => console.log('pageerror', e.message)); page.on('requestfailed', (r) => console.log('reqfail', r.url()));
 const ids = (process.argv[2] || 'ferrari458,aventador,urus,porsche911,valhalla,peugeot3008,tesla3').split(',');

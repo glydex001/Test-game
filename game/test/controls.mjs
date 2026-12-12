@@ -6,9 +6,9 @@ const PART = process.env.PART || 'all';
 const run = (name) => PART === 'all' || PART === name;
 const root = path.resolve('www');
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.webp': 'image/webp', '.json': 'application/json' };
-const server = http.createServer((req, res) => { const u = req.url.split('?')[0]; const f = path.join(root, decodeURIComponent(u === '/' ? 'index.html' : u)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); }).listen({ all: 8767, wheel: 8771, goals: 8772, lenasia: 8773 }[PART] || 8767);
+const server = http.createServer((req, res) => { const u = req.url.split('?')[0]; const f = path.join(root, decodeURIComponent(u === '/' ? 'index.html' : u)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); }).listen({ all: 8767, wheel: 8771, goals: 8772, lenasia: 8773, play: 8774 }[PART] || 8767);
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const context = await browser.newContext({ viewport: { width: 760, height: 360 }, hasTouch: true, isMobile: true });
 const page = await context.newPage();
 const errors = [];
@@ -61,8 +61,8 @@ check('wheel clockwise → car turns right (heading decreases)', r1.h < s0.h - 0
 await simWait(1.5); const r2 = await car();
 check('wheel springs back when released (|steer| < 0.1)', Math.abs(r2.steer) < 0.1, `steer=${r2.steer.toFixed(2)}`);
 // a long drag right round the wheel (300°) must keep steering the same way, not flip past half a turn
-await arc(-90, 210, 40); await simWait(0.4); const rr = await car();
-check('dragging more than half a turn keeps steering right (no flip)', rr.steer > 0.9, `steer=${rr.steer.toFixed(2)}`);
+await arc(-90, 210, 40); await simWait(0.4); const rr = await car(); const dbg = await page.evaluate(() => { const k = window.__kidcars; return { dmg: Math.round(k.G.damage), tot: k.G.totaled, air: k.G.air, wheel: k.inputs().wheel, vf: Math.round(k.body().vf) }; });
+check('dragging more than half a turn keeps steering right (no flip)', rr.steer > 0.9, `steer=${rr.steer.toFixed(2)} ${JSON.stringify(dbg)}`);
 for (let i = 1; i <= 20; i++) { const a = (210 - 150 * i / 20) * Math.PI / 180; await touch.move(w.x + Math.cos(a) * R, w.y + Math.sin(a) * R, 0); await page.waitForTimeout(30); }   // wind back 150° without lifting: passes centre, turns left
 await simWait(0.4); const rr2 = await car(); await touch.end(0);
 check('winding back past centre steers left', rr2.steer < -0.1, `steer=${rr2.steer.toFixed(2)}`);
@@ -117,7 +117,8 @@ const phb = await centre('#btnPhoto'); await touch.start(phb.x, phb.y); await to
 await page.waitForFunction((n) => window.__kidcars.P.photos > n, ph0, { timeout: 8000 }).catch(() => {});
 const ph1 = await page.evaluate(() => ({ n: window.__kidcars.P.photos, shown: !document.getElementById('polaroid').classList.contains('hidden'), src: (document.getElementById('polaimg').src || '').slice(0, 22) }));
 check('photo button takes a picture', ph1.n === ph0 + 1 && ph1.shown && /^data:image\/jpeg/.test(ph1.src), JSON.stringify(ph1));
-// pause: car stops moving, resume continues
+// pause: car stops moving, resume continues (wait out a race's 3-2-1 first: the car is held on the line then)
+await page.waitForFunction(() => !window.__kidcars.race.on || window.__kidcars.race.countdown <= 0.6, null, { timeout: 15000 }).catch(() => {});
 const gp = await centre('#btnGas'); await touch.start(gp.x, gp.y, 1); await simWait(1);
 const pause = await centre('#btnPause'); await touch.start(pause.x, pause.y); await touch.end();
 await page.waitForTimeout(300);
@@ -127,7 +128,8 @@ const pz2 = await page.evaluate(() => window.__kidcars.simTime());
 check('pause stops the game and shows the overlay', pz.st === 'pause' && pz.ov && Math.abs(pz2 - pz.t) < 0.01, JSON.stringify(pz));
 const rs = await centre('#btnResume'); await touch.start(rs.x, rs.y); await touch.end();
 await simWait(1); const rsv = await car(); await touch.end(1);
-check('resume continues driving', rsv.vf > 3, `speed ${(rsv.vf * 3.6).toFixed(0)} km/h`);
+const rdbg = await page.evaluate(() => { const k = window.__kidcars; const b = k.body(); return { dmg: Math.round(k.G.damage), tot: k.G.totaled, air: k.G.air, thr: b.throttle, brk: b.brake, gear: b.gear, inp: k.inputs(), m: k.missions.cur.kind, cd: k.race ? k.race.countdown : null }; });
+check('resume continues driving', rsv.vf > 3, `speed ${(rsv.vf * 3.6).toFixed(0)} km/h ${JSON.stringify(rdbg)}`);
 // garage from the pause overlay
 await touch.start(pause.x, pause.y); await touch.end(); await page.waitForTimeout(200);
 const gb = await centre('#btnGarage'); await touch.start(gb.x, gb.y); await touch.end();
@@ -156,11 +158,72 @@ if (lm.target) {
     await page.evaluate((t) => window.__kidcars.teleport(t[0], t[1]), dm.target); await simWait(0.5);
     const pk = await page.evaluate(() => ({ phase: window.__kidcars.missions.cur.phase, target: window.__kidcars.missions.target(), text: document.getElementById('mtext').textContent }));
     check('[lenasia] pickup at Glyde-X switches to the delivery leg', pk.phase === 1 && !!pk.target, pk.text);
-    await page.evaluate((t) => window.__kidcars.teleport(t[0], t[1]), pk.target);
+    // the drop-off is a parking bay now: stop in it, lined up with the street
+    await page.evaluate((t) => { const k = window.__kidcars; k.teleport(t[0], t[1]); if (k.bay.g.visible) k.body().h = k.bay.h; }, pk.target);
     const g3 = await sawGreat(); const dl = await page.evaluate(() => ({ d: window.__kidcars.P.deliveries }));
     check('[lenasia] delivery completes and counts', dl.d >= 1 && g3, JSON.stringify(dl));
   }
+  // a street race: the rival follows the streets to the place
+  await simWait(4);
+  const rm = await page.evaluate(() => { const g = window.__kidcars; g.G.missionT = 0; g.startMission('raceMap'); const m = g.missions.cur; return { kind: m.kind, text: m.text, route: m.route ? m.route.length : 0, on: g.race.on }; });
+  if (rm.kind === 'race') {
+    await page.waitForFunction(() => window.__kidcars.race.countdown <= 0.6, null, { timeout: 120000 }).catch(async () => console.log('ERROR countdown', JSON.stringify(await page.evaluate(() => ({ on: window.__kidcars.race.on, cd: window.__kidcars.race.countdown, t: window.__kidcars.simTime(), st: window.__kidcars.state() }))))); await simWait(5);
+    const rr = await page.evaluate(() => { const r = window.__kidcars.race; const p = r.routeProgress(r.rival.body.x, r.rival.body.z); return { prog: Math.round(p.acc), off: +p.d.toFixed(1), kmh: Math.round(r.rival.body.vf * 3.6) }; });
+    check('[lenasia] street race: the rival drives along the streets', rr.prog > 30 && rr.off < 6, `${rm.text} ${JSON.stringify(rr)}`);
+  } else check('[lenasia] street race starts', false, JSON.stringify(rm));
 }
+}
+// ---------------- the new things to do: combo, drift, speed trap, race
+if (run('play')) {
+  await boot('wheel', 'country');
+  const k = (fn, arg) => page.evaluate(fn, arg);
+  // combo: two tricks in a row raise the multiplier, then it banks into stars
+  const st0 = await k(() => window.__kidcars.P.stars);
+  await k(() => { const s = window.__kidcars.skill; s.add('CLOSE ONE!', 120); s.add('AIR TIME!', 100); });
+  const sk = await k(() => ({ mult: window.__kidcars.skill.mult, chain: window.__kidcars.skill.chain, shown: !document.getElementById('skill').classList.contains('hidden') }));
+  check('combo: tricks add up with a multiplier and show on screen', sk.chain > 220 && sk.shown, JSON.stringify(sk));
+  await simWait(3.8);
+  const st1 = await k(() => ({ stars: window.__kidcars.P.stars, best: window.__kidcars.P.bestChain }));
+  check('combo banks into stars after a pause', st1.stars > st0 && st1.best > 200, JSON.stringify({ st0, ...st1 }));
+  // drift: full lock and a stab of STOP at speed makes the tail slide, and the slide scores
+  const gas = await centre('#btnGas'); await touch.start(gas.x, gas.y, 1); await simWait(4);
+  const d0 = await k(() => window.__kidcars.P.driftM || 0);
+  let maxSlide = 0;
+  await k(() => { window.__kidcars.body().steer = 0; });
+  const w = await centre('#wheel'); const R = w.w * 0.42;
+  await touch.start(w.x, w.y - R, 0); for (let i = 1; i <= 10; i++) { const a = (-90 + 12 * i) * Math.PI / 180; await touch.move(w.x + Math.cos(a) * R, w.y + Math.sin(a) * R, 0); }
+  const br = await centre('#btnBrake'); await touch.end(1); await touch.start(br.x, br.y, 1); await simWait(0.5); await touch.end(1); await touch.start(gas.x, gas.y, 1);
+  for (let i = 0; i < 6; i++) { await simWait(0.2); maxSlide = Math.max(maxSlide, await k(() => window.__kidcars.body().drift)); }
+  await touch.end(0); await simWait(1.2); await touch.end(1);
+  const d1 = await k(() => window.__kidcars.P.driftM || 0);
+  check('braking into a turn at speed makes the car slide (a drift)', maxSlide > 0.2, `max slide ${(maxSlide * 57.3).toFixed(0)}°`);
+  check('a drift scores drift metres', d1 > d0, `${d0.toFixed(1)} → ${d1.toFixed(1)} m`);
+  // speed trap: put one just ahead and drive through it
+  await k(() => { const g = window.__kidcars; g.G.damage = 0; g.G.totaled = false; });
+  await page.keyboard.press('KeyF');
+  await k(() => { const g = window.__kidcars; g.traps.reset(); g.traps.next = g.G.s + 200; });
+  await simWait(0.2);
+  // line the car up 25 m before the trap at 100 km/h (the test can't steer round the bends itself)
+  await k(() => { const g = window.__kidcars; const W = g.world(); const t = g.traps.list[0]; const p = W.road.pointAt(t.s - 25); const b = g.body(); b.x = p.x; b.z = p.z; b.h = p.h; b.vx = p.fx * 28; b.vz = p.fz * 28; b.yawRate = 0; });
+  await touch.start(gas.x, gas.y, 1);
+  const trapOk = await page.waitForFunction(() => /km\/h/.test(document.getElementById('toastbig').textContent), null, { timeout: 60000 }).then(() => true).catch(() => false);
+  await touch.end(1);
+  check('driving through a speed trap measures your speed', trapOk, await k(() => document.getElementById('toastbig').textContent) + ' ' + JSON.stringify(await k(() => { const g = window.__kidcars, b = g.body(); return { vf: b.vf, thr: b.throttle, brk: b.brake, inp: g.inputs(), air: g.G.air, tot: g.G.totaled, dmg: g.G.damage, off: b.offRoad, grip: b.surfaceGrip, x: b.x, z: b.z, gear: b.gear, rpm: b.rpm, state: g.state() }; })));
+  // race: 3-2-1-GO, the rival drives off, and the race finishes with a result
+  await k(() => { const g = window.__kidcars; g.G.damage = 0; g.G.totaled = false; }); await page.keyboard.press('KeyF');   // fresh car on the road centre
+  await k(() => { window.__kidcars.G.missionT = 0; window.__kidcars.startMission('race'); });
+  await simWait(1.0);
+  const cd = await k(() => ({ on: window.__kidcars.race.on, cd: window.__kidcars.race.countdown, count: document.getElementById('count').textContent, vf: window.__kidcars.body().vf }));
+  check('race: countdown holds both cars on the line', cd.on && cd.cd > 0.6 && Math.abs(cd.vf) < 1 && /[123]/.test(cd.count), JSON.stringify(cd));
+  await page.waitForFunction(() => window.__kidcars.race.countdown <= 0.6, null, { timeout: 20000 });
+  await touch.start(gas.x, gas.y, 1); await simWait(4);
+  const rv = await k(() => ({ rival: Math.round(window.__kidcars.race.rival.body.vf * 3.6), me: Math.round(window.__kidcars.body().vf * 3.6), pos: document.getElementById('racepos').textContent, dist: document.getElementById('racedist').textContent }));
+  check('race: the rival races and the HUD shows position', rv.rival > 40 && /1st|2nd/.test(rv.pos) && /to go/.test(rv.dist), JSON.stringify(rv));
+  await k(() => { const r = window.__kidcars.race; r.finishS = Math.max(r.rival.s, window.__kidcars.G.s) + 60; });
+  const fin = await page.waitForFunction(() => window.__kidcars.missions.cur.done, null, { timeout: 60000 }).then(() => true).catch(() => false);
+  await touch.end(1);
+  const res = await k(() => ({ won: window.__kidcars.missions.cur.won, toast: document.getElementById('toastbig').textContent }));
+  check('race: crossing the line finishes the race (win or lose)', fin && /WIN|CLOSE/.test(res.toast), JSON.stringify(res));
 }
 check('no page errors overall', errors.length === 0, errors.join(' | '));
 

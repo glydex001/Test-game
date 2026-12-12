@@ -42,8 +42,14 @@ export const STICKERS = [
   { id: 'stop', e: '🚦', n: 'Good Driver', ok: () => (P.goodStops || 0) >= 5 },
   { id: 'pad', e: '⚡', n: 'Zoom Zoom', ok: () => (P.pads || 0) >= 10 },
   { id: 'jump', e: '🪽', n: 'High Flyer', ok: () => (P.jumps || 0) >= 5 },
+  { id: 'race1', e: '🏁', n: 'First Win', ok: () => (P.raceWins || 0) >= 1 },
+  { id: 'race5', e: '🏆', n: 'Race Champion', ok: () => (P.raceWins || 0) >= 5 },
+  { id: 'drift', e: '🌀', n: 'Drift Star', ok: () => (P.driftM || 0) >= 300 },
+  { id: 'trap3', e: '🚨', n: 'Speed Star', ok: () => (P.trap3 || 0) >= 1 },
+  { id: 'park', e: '🅿️', n: 'Perfect Parker', ok: () => (P.perfectParks || 0) >= 1 },
+  { id: 'near', e: '😮', n: 'Close Call', ok: () => (P.nears || 0) >= 10 },
+  { id: 'combo', e: '🔥', n: 'Combo King', ok: () => (P.bestChain || 0) >= 1000 },
   { id: 'dash', e: '⏱️', n: 'Dash Champion', ok: () => (P.dashes || 0) >= 3 },
-  { id: 'snap', e: '🖼️', n: 'Snap Happy', ok: () => (P.photoMissions || 0) >= 3 },
 ];
 // returns stickers that have just been earned (and remembers them)
 export function newStickers() { const out = []; for (const s of STICKERS) if (!P.stickers[s.id] && s.ok()) { P.stickers[s.id] = 1; out.push(s); } if (out.length) saveP(); return out; }
@@ -148,8 +154,7 @@ export function updateGuide(route, x, z, t) {
 const POI_ICON = (p) => {
   const n = (p.name || '').toLowerCase(), k = p.k;
   if (/masjid|mosque|islam|sufi|jumma/.test(n) || k === 'mosque') return '🕌';
-  if (/temple|koil|mandir|sai centre|hindu/.test(n)) return '🛕';
-  if (/church|catholic|chapel|kingdom hall/.test(n) || k === 'place_of_worship') return '⛪';
+  if (k === 'place_of_worship') return '🕌';
   return { mall: '🛍️', school: '🏫', park: '🌳', supermarket: '🛒', hospital: '🏥', clinic: '🏥', library: '📚', police: '🚓', fuel: '⛽', sports_centre: '⚽', community_centre: '🏛️', childcare: '🧸', retail: '🏪', commercial: '🏪', chemist: '💊', butcher: '🥩', stationery: '✏️' }[k] || '📍';
 };
 const SKIP_POI = /cemetery|parking|residential/;
@@ -159,26 +164,34 @@ export class Missions {
   // ctx: { isMap, road (OsmWorld|ProceduralRoad), x, z, maxKmh, traffic, showroomAt }
   next(ctx) {
     const seq = this.seq++;
-    const generic = [
-      () => ({ kind: 'stars', icon: '⭐', text: `Collect ${10 + 5 * (seq % 3)} stars`, need: 10 + 5 * (seq % 3), have: 0, reward: 20 }),
-      () => ({ kind: 'km', icon: '🛣️', text: `Drive ${seq > 6 ? 2 : 1} km`, need: (seq > 6 ? 2 : 1) * 1000, have: 0, reward: 20, unit: 'km' }),
-      () => { const v = Math.round((ctx.maxKmh * (0.5 + Math.min(0.3, seq * 0.03))) / 10) * 10; return { kind: 'speed', icon: '💨', text: `Reach ${v} km/h`, need: v, have: 0, reward: 20, unit: 'kmh' }; },
-      () => ({ kind: 'clean', icon: '🛡️', text: 'Drive 600 m with no bumps', need: 600, have: 0, reward: 25, unit: 'm' }),
-      () => ({ kind: 'boost', icon: '⚡', text: 'Use boost 3 times', need: 3, have: 0, reward: 15 }),
-      () => ({ kind: 'horn', icon: '📣', text: 'Honk the horn 5 times', need: 5, have: 0, reward: 10 }),
-    ];
-    if (ctx.traffic && !ctx.isMap) generic.push(() => ({ kind: 'pass', icon: '🚗', text: `Pass ${3 + (seq % 2) * 2} cars`, need: 3 + (seq % 2) * 2, have: 0, reward: 25 }));
+    const G = {
+      stars: () => ({ kind: 'stars', icon: '⭐', text: `Collect ${10 + 5 * (seq % 3)} stars`, need: 10 + 5 * (seq % 3), have: 0, reward: 20 }),
+      km: () => ({ kind: 'km', icon: '🛣️', text: `Drive ${seq > 6 ? 2 : 1} km`, need: (seq > 6 ? 2 : 1) * 1000, have: 0, reward: 20, unit: 'km' }),
+      speed: () => { const v = Math.round((ctx.maxKmh * (0.5 + Math.min(0.3, seq * 0.03))) / 10) * 10; return { kind: 'speed', icon: '💨', text: `Reach ${v} km/h`, need: v, have: 0, reward: 20, unit: 'kmh' }; },
+      clean: () => ({ kind: 'clean', icon: '🛡️', text: 'Drive 600 m with no bumps', need: 600, have: 0, reward: 25, unit: 'm' }),
+      boost: () => ({ kind: 'boost', icon: '⚡', text: 'Use boost 3 times', need: 3, have: 0, reward: 15 }),
+      horn: () => ({ kind: 'horn', icon: '📣', text: 'Honk the horn 5 times', need: 5, have: 0, reward: 10 }),
+      pass: () => ({ kind: 'pass', icon: '🚗', text: `Pass ${3 + (seq % 2) * 2} cars`, need: 3 + (seq % 2) * 2, have: 0, reward: 25 }),
+      race: () => ({ kind: 'race', icon: '🏁', text: 'Race to the finish line!', need: 1, have: 0, reward: 60 }),
+      trap: () => ({ kind: 'trap', icon: '🚨', text: `Get ${seq > 8 ? '⭐⭐⭐' : '⭐⭐'} at a speed trap`, need: seq > 8 ? 3 : 2, have: 0, reward: 30, unit: 'rating' }),
+      drift: () => ({ kind: 'drift', icon: '🌀', text: `Drift for ${seq > 8 ? 150 : 80} m`, need: seq > 8 ? 150 : 80, have: 0, reward: 30, unit: 'm', hint: 'Turn hard and tap STOP to slide!' }),
+      near: () => ({ kind: 'near', icon: '😮', text: `${seq > 8 ? 5 : 3} close passes`, need: seq > 8 ? 5 : 3, have: 0, reward: 30, hint: 'Zoom past cars, close but no touching!' }),
+      skill: () => ({ kind: 'skill', icon: '🔥', text: `Make a ${seq > 8 ? 800 : 400}-point combo`, need: seq > 8 ? 800 : 400, have: 0, reward: 35, unit: 'pts', hint: 'Drift, jump and pass cars in a row!' }),
+    };
+    const order = ['stars', 'race', 'drift', 'trap', 'km', 'near', 'speed', 'skill', 'clean', 'race', 'boost', 'pass', 'drift', 'horn'];
+    const generic = order.filter((k) => ctx.traffic || (k !== 'pass' && k !== 'near')).filter((k) => !ctx.isMap || (k !== 'trap' && k !== 'pass' && k !== 'race')).map((k) => G[k]);
     let m = null;
-    if (ctx.isMap) {
-      // a short trip, a recliner delivery, a photo stop, a star street, a timed dash, then something generic — all close by
+    if (ctx.force) m = ctx.force === 'raceMap' ? this.raceMission(ctx) : G[ctx.force] ? G[ctx.force]() : null;   // tests
+    if (m) { /* forced */ } else if (ctx.isMap) {
+      // a short trip, a recliner delivery (park it in the bay!), a race through the streets, a star street, a timed dash, then a skill task — all close by
       const cycle = seq % 6;
       if (cycle === 0) m = this.gotoMission(ctx);
       else if (cycle === 1) m = this.deliverMission(ctx);
-      else if (cycle === 2) m = this.photoMission(ctx);
+      else if (cycle === 2) m = this.raceMission(ctx);
       else if (cycle === 3) m = this.starStreetMission(ctx);
       else if (cycle === 4) m = this.gotoMission(ctx, true);
       if (!m && seq % 12 === 11 && ctx.showroomAt) { const t = this.snap(ctx.road, ctx.showroomAt[0], ctx.showroomAt[1], true); const d = t ? Math.hypot(t[0] - ctx.x, t[1] - ctx.z) : 0; if (t && d > 300 && d < 9000) m = { kind: 'goto', icon: '🛋️', text: 'Big trip: drive to Glyde-X Recliners', target: [t[0], t[1]], poi: ctx.showroomAt, need: 1, have: 0, reward: 80 }; }
-      if (!m) m = pick(generic)();
+      if (!m) m = pick([G.drift, G.skill, G.stars, G.near].filter((f) => ctx.traffic || f !== G.near))();
     } else m = generic[seq % generic.length]();
     m.phase = 0; this.cur = m; this.ownStars = 0;
     return m;
@@ -198,11 +211,6 @@ export class Missions {
     if (dash) { m.text = `Dash to ${c.p.name}!`; m.timer = Math.round(Math.max(30, c.d / 6)); m.timeLimit = m.timer; m.reward = 50; m.icon = '⏱️'; }
     return m;
   }
-  // stop at a place and take a photo
-  photoMission(ctx) {
-    const c = this.nearPoi(ctx, 150, 600); if (!c) return null;
-    return { kind: 'photo', icon: '📸', text: `Take a photo at ${c.p.name}`, target: [c.t[0], c.t[1]], poi: c.p.c, need: 1, have: 0, reward: 30 };
-  }
   // a line of stars placed along a nearby named street
   starStreetMission(ctx) {
     const N = ctx.road.nodes; const cands = [];
@@ -219,6 +227,14 @@ export class Missions {
     if (stars.length < 5) return null;
     for (const q of stars) addStar(q[0], q[1], 'mission');
     return { kind: 'stars', icon: '⭐', text: `Collect ${stars.length} stars on ${r.name}`, target: [stars[Math.floor(stars.length / 2)][0], stars[Math.floor(stars.length / 2)][1]], need: stars.length, have: 0, reward: 30, placed: true };
+  }
+  // race a rival car to a place nearby, through the streets
+  raceMission(ctx) {
+    const c = this.nearPoi(ctx, 300, 700); if (!c) return null;
+    const route = ctx.road.route(ctx.x, ctx.z, c.t[0], c.t[1]); if (!route || route.length < 3) return null;
+    let len = 0; for (let k = 1; k < route.length; k++) len += Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]);
+    if (len < 250 || len > 1400) return null;
+    return { kind: 'race', icon: '🏁', text: `Race to ${c.p.name}!`, target: [c.t[0], c.t[1]], poi: c.p.c, route, need: 1, have: 0, reward: 60 };
   }
   deliverMission(ctx) {
     if (!ctx.showroomAt) return null;
@@ -251,18 +267,24 @@ export class Missions {
       case 'horn': if (type === 'horn') m.have++; break;
       case 'pass': if (type === 'pass') m.have++; break;
       case 'goto': if (type === 'pos' && (Math.hypot(v[0] - m.target[0], v[1] - m.target[1]) < 22 || Math.hypot(v[0] - m.poi[0], v[1] - m.poi[1]) < 45)) m.have = 1; break;
-      case 'photo': if (type === 'photo' && (Math.hypot(v[0] - m.target[0], v[1] - m.target[1]) < 40 || Math.hypot(v[0] - m.poi[0], v[1] - m.poi[1]) < 60)) m.have = 1; break;
       case 'deliver':
         if (type === 'pos') {
           const t = m.phase === 0 ? m.target : m.target2;
-          if (Math.hypot(v[0] - t[0], v[1] - t[1]) < 22) { if (m.phase === 0) { m.phase = 1; m.have = 1; return 'pickup'; } m.have = 2; }
+          if (m.phase === 0 && Math.hypot(v[0] - t[0], v[1] - t[1]) < 22) { m.phase = 1; m.have = 1; return 'pickup'; }
+          if (m.phase === 1 && !m.bay && Math.hypot(v[0] - t[0], v[1] - t[1]) < 22) m.have = 2;   // (no parking bay on this street)
         }
+        if (type === 'parked' && m.phase === 1) m.have = 2;
         break;
+      case 'race': if (type === 'race') { m.have = 1; m.won = !!v; if (!v) m.reward = 15; } break;
+      case 'trap': if (type === 'trap') m.have = Math.max(m.have, v); break;
+      case 'drift': if (type === 'driftm') m.have += v; break;
+      case 'near': if (type === 'near') m.have++; break;
+      case 'skill': if (type === 'bank') m.have = Math.max(m.have, v); break;
     }
     if (m.have >= m.need) { m.done = true; return 'done'; }
     return false;
   }
-  target() { const m = this.cur; if (!m || m.done) return null; if (m.kind === 'goto' || m.kind === 'photo' || (m.kind === 'stars' && m.placed && m.have === 0)) return m.target; if (m.kind === 'deliver') return m.phase === 0 ? m.target : m.target2; return null; }
+  target() { const m = this.cur; if (!m || m.done) return null; if (m.kind === 'goto' || (m.kind === 'race' && m.target) || (m.kind === 'stars' && m.placed && m.have === 0)) return m.target; if (m.kind === 'deliver') return m.phase === 0 ? m.target : m.target2; return null; }
   // timed dash: counts down; when it runs out the mission carries on as an ordinary trip
   tick(dt) { const m = this.cur; if (!m || m.done || m.timer == null) return null; m.timer -= dt; if (m.timer <= 0) { m.timer = null; m.reward = 25; m.text = m.text.replace(/^Dash to (.*)!$/, 'Drive to $1'); m.icon = '📍'; return 'timeout'; } return null; }
   label() {
@@ -271,9 +293,11 @@ export class Missions {
     let prog = '';
     if (m.unit === 'km') prog = `${(Math.min(m.have, m.need) / 1000).toFixed(1)} / ${(m.need / 1000).toFixed(0)} km`;
     else if (m.unit === 'm') prog = `${Math.min(m.have, m.need).toFixed(0)} / ${m.need} m`;
+    else if (m.unit === 'rating') prog = m.have ? '⭐'.repeat(m.have) : '';
+    else if (m.kind === 'race') prog = '';
     else if (m.unit === 'kmh') prog = `${Math.round(m.have)} / ${m.need}`;
     else if (m.timer != null) prog = `${Math.floor(m.timer / 60)}:${String(Math.ceil(m.timer % 60)).padStart(2, '0')}`;
-    else if (m.kind === 'goto' || m.kind === 'deliver' || m.kind === 'photo') prog = '';
+    else if (m.kind === 'goto' || m.kind === 'deliver') prog = '';
     else prog = `${m.have} / ${m.need}`;
     return { icon: m.icon, text, prog };
   }

@@ -266,3 +266,69 @@ button { border: 0; outline: 0; font-family: inherit; font-weight: 700; cursor: 
   #colorcard { top: 80px; } #colors { grid-template-columns: repeat(3, 36px); } .swatch { width: 36px; height: 36px; }
   #btnPlay { width: 230px; height: 62px; font-size: 28px; }
 }
+
+/* gear badge in the speedo */
+#gearval { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); min-width: 26px; height: 24px; padding: 0 6px; border-radius: 7px; background: rgba(23,40,60,.85);
+  border: 1.5px solid var(--gold); color: var(--gold3); font-size: 15px; font-weight: 800; line-height: 21px; text-align: center; font-style: italic; }
+
+/* skill combo: drift / close one / air time — points × multiplier, banked into stars */
+#skill { position: absolute; top: 94px; left: 50%; transform: translateX(-50%); min-width: 150px; padding: 4px 14px 6px; border-radius: 14px; text-align: center;
+  background: linear-gradient(180deg, rgba(23,40,60,.78), rgba(11,20,32,.78)); border: 2px solid var(--gold); color: #fff; pointer-events: none; transition: opacity .25s; }
+#skill.hidden { display: block; opacity: 0; }
+#sklabel { font-size: 15px; font-weight: 900; font-style: italic; letter-spacing: 1.5px; color: var(--gold3); text-shadow: 0 0 10px rgba(255,200,80,.6); }
+#skill .skrow { display: flex; justify-content: center; align-items: baseline; gap: 8px; }
+#skpts { font-size: 24px; font-style: italic; line-height: 1.05; }
+#skmult { font-size: 18px; font-weight: 900; color: #ff8a3d; }
+#skbar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; margin-top: 3px; }
+#skbar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff8a3d, #ffd54a); transform-origin: left; }
+#skill.pop { animation: skpop .35s ease-out; }
+#skill.lost #sklabel { color: #ff6b6b; }
+@keyframes skpop { 0% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+/* race position + distance to the finish */
+#racebox { position: absolute; right: 12px; top: 66px; padding: 6px 12px; border-radius: 12px; background: rgba(11,20,32,.85); border: 2px solid var(--gold); color: #fff; text-align: center; pointer-events: none; }
+#racebox.hidden { display: none; }
+#racepos { display: block; font-size: 30px; font-style: italic; line-height: 1; color: #ffd54a; }
+#racepos.second { color: #cbd5e1; }
+#racedist { font-size: 12px; letter-spacing: 1px; }
+/* 3-2-1-GO */
+#count { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 120px; font-weight: 900; font-style: italic; color: #fff; pointer-events: none;
+  text-shadow: 0 6px 0 #17283C, 0 0 30px rgba(255,213,74,.8); }
+#count.hidden { display: none; }
+#count.go { color: #4ade80; }
+#count.tick { animation: cnt .9s ease-out; }
+@keyframes cnt { 0% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(.9); opacity: .85; } }
+@media (max-height: 420px) { #skill { top: 88px; } #skpts { font-size: 24px; } #count { font-size: 96px; } }
+
+/* v2: bigger, friendlier controls for small hands (normal-height screens) */
+@media (min-height: 421px) {
+  #wheel { width: 230px; height: 230px; left: 18px; bottom: 14px; }
+  #rightpad.pedals { width: 290px; height: 180px; }
+  #rightpad.pedals #btnGas { width: 132px; height: 180px; }
+  #rightpad.pedals #btnBrake { right: 148px; width: 122px; height: 140px; }
+  #rightpad.pedals .ctl { font-size: 24px; }
+  #btnHorn, #btnBoost { width: 74px; height: 74px; font-size: 32px; }
+  #btnHorn { right: 92px; } #extras { height: 74px; }
+  .iconbtn { width: 60px; height: 60px; font-size: 24px; }
+  .iconbtn.cam { right: 92px; } .iconbtn.photo { right: 160px; }
+  #mission { font-size: 17px; }
+  #extras { bottom: 196px; } #boostbar { bottom: 280px; }
+}
+/* phones in landscape (short screens): still a bit bigger than before */
+@media (max-height: 420px) {
+  #wheel { width: 180px; height: 180px; }
+  #rightpad.pedals #btnGas { width: 114px; height: 150px; }
+  #rightpad.pedals #btnBrake { right: 128px; width: 104px; height: 118px; }
+  #rightpad.pedals { height: 150px; }
+  #extras { bottom: 160px; } #boostbar { bottom: 232px; }
+  .small { width: 58px; height: 58px; font-size: 27px; }
+}
+@media (min-height: 421px) { #starcount { right: 228px; } }
+@media (min-height: 421px) and (max-height: 560px) {
+  #wheel { width: 205px; height: 205px; }
+  #mapbox { width: 130px; } #minimap { width: 130px; height: 130px; }
+}
+@media (max-height: 420px) {
+  #wheel { width: 165px; height: 165px; }
+  #mapbox { top: 52px; width: 96px; } #minimap { width: 96px; height: 96px; } #street { font-size: 11px; margin-top: 4px; }
+  #mission { font-size: 13px; max-width: 250px; } #mtext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+}

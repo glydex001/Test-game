@@ -47,6 +47,27 @@ export function createWorld(scene, renderer) {
   const hemi = new THREE.HemisphereLight(0xbfdfff, 0x4a6a2a, 0.5); scene.add(hemi);
   const pmrem = new THREE.PMREMGenerator(renderer);
   W.sky = sky; W.sun = sun; W.hemi = hemi;
+  // ---- the sky you see: a painted gradient dome (deep blue overhead, hazy at the horizon, a glow round the sun).
+  // The physical Sky above still lights the cars' reflections; this dome is what the camera looks at.
+  const domeMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uGain: { value: 2.0 }, uStars: { value: 0 } },
+    vertexShader: `varying vec3 vDir; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vDir = wp.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * wp; gl_Position.z = gl_Position.w * 0.99999; }`,
+    fragmentShader: `uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSun; uniform vec3 uSunCol; uniform float uGain; uniform float uStars; varying vec3 vDir;
+      float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      void main(){ vec3 d = normalize(vDir); float h = d.y;
+        vec3 c = mix(uHor, uTop, pow(smoothstep(-0.02, 0.55, h), 0.65));
+        float s = max(dot(d, normalize(uSun)), 0.0);
+        c += uSunCol * (pow(s, 6.0) * 0.22 + pow(s, 60.0) * 0.5 + smoothstep(0.9993, 0.9997, s) * 6.0);
+        if (uStars > 0.0 && h > 0.04) { vec3 q = floor(d * 380.0); float st = step(0.9965, hash(q)); c += vec3(st) * uStars * smoothstep(0.04, 0.3, h); }
+        gl_FragColor = vec4(c * uGain, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), domeMat); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
+  dome.onBeforeRender = (r, sc, cam) => { dome.position.copy(cam.position); };
+  W.dome = dome;
 
   // ---- ground: one big plane that follows the car; the texture is pinned to world space
   const groundMat = std({ roughness: 1, metalness: 0 });
@@ -161,17 +182,17 @@ export function createWorld(scene, renderer) {
       scatter: [{ tree: oakTree, perChunk: 12, lat: [12, 60], scale: [0.8, 1.35] }, { tree: pineTree, perChunk: 10, lat: [13, 75], scale: [0.8, 1.3] },
         { parts: oak, perChunk: 10, lat: [60, 140], scale: [0.9, 1.4], billboard: true }, { parts: pine, perChunk: 10, lat: [60, 160], scale: [0.9, 1.4], billboard: true },
         { grass: { geometry: grassGeo, material: grassMatG }, perChunk: 220, lat: [10.2, 26], scale: [0.6, 1.2] }],
-      fog: { day: 0xc9dcec, sunset: 0xe9b48a, night: 0x0a0f1e }, fogFar: 430, offroadGrip: 0.6 },
+      fog: { day: 0xa9c8e8, sunset: 0xe9b48a, night: 0x0a0f1e }, fogFar: 430, offroadGrip: 0.78 },
     desert: { ground: 'sand', tile: 8, shoulder: 'sand', shoulderTint: 0xffffff, backdrop: 'mesas_desert', backdropH: 46, guardrail: true,
       scatter: [{ parts: cactus, perChunk: 12, lat: [11, 70], scale: [0.8, 1.6], billboard: true, obstacle: 0.4 }, { parts: [rock], perChunk: 16, lat: [9, 90], scale: [0.5, 2.4], obstacle: 1.0 },
         { grass: { geometry: grassGeo, material: grassMatD }, perChunk: 90, lat: [10.2, 30], scale: [0.5, 1.0] }],
-      fog: { day: 0xe6d6bd, sunset: 0xf0a66a, night: 0x120f22 }, fogFar: 470, offroadGrip: 0.5 },
+      fog: { day: 0xd9cdb6, sunset: 0xf0a66a, night: 0x120f22 }, fogFar: 470, offroadGrip: 0.7 },
     snow: { ground: 'snow', tile: 6, shoulder: 'snow', shoulderTint: 0xffffff, backdrop: 'mountains_snow', backdropH: 110, poles: true,
       scatter: [{ parts: spine, perChunk: 18, lat: [11, 80], scale: [0.7, 1.5], billboard: true, obstacle: 0.5 }, { parts: [bank], perChunk: 12, lat: [8, 30], scale: [0.6, 1.8] },
         { tree: pineTree, perChunk: 6, lat: [12, 50], scale: [0.8, 1.2] }],
-      fog: { day: 0xdbe6f2, sunset: 0xf0b990, night: 0x0d1428 }, fogFar: 340, offroadGrip: 0.35 },
+      fog: { day: 0xc6d8ec, sunset: 0xf0b990, night: 0x0d1428 }, fogFar: 340, offroadGrip: 0.55 },
     city: { ground: 'pavement', tile: 4, shoulder: 'pavement', shoulderTint: 0xffffff, backdrop: 'skyline_city', backdropH: 90, buildings: true, makeBuilding,
-      scatter: [], fog: { day: 0xcfdbe8, sunset: 0xe8a878, night: 0x0b0e1a }, fogFar: 400, offroadGrip: 0.9, fMats },
+      scatter: [], fog: { day: 0xb2c9e2, sunset: 0xe8a878, night: 0x0b0e1a }, fogFar: 400, offroadGrip: 0.9, fMats },
   };
   // Lenasia (map mode) materials
   const houseTex = tex('house_front', { mirror: true }); const wallTex = tex('precast_wall', { mirror: true }); const roofTex = tex('roof_tiles', { mirror: true });
@@ -185,7 +206,7 @@ export function createWorld(scene, renderer) {
   const wallMat = std({ map: wallTex, roughness: 1, metalness: 0 });
   const roofTileMat = std({ map: roofTex, roughness: 0.9, metalness: 0 }); roofTex.repeat.set(2, 2);
   W.worlds.lenasia = { ground: 'grass', tile: 7, groundTint: 0xb7ad78, shoulder: 'sand', shoulderTint: 0xffffff, backdrop: 'hills_green', backdropH: 38, map: 'lenasia.json',
-    fog: { day: 0xd6dde6, sunset: 0xe9b48a, night: 0x0a0f1e }, fogFar: 520, offroadGrip: 0.55,
+    fog: { day: 0xb4cce6, sunset: 0xe9b48a, night: 0x0a0f1e }, fogFar: 520, offroadGrip: 0.78,
     scatter: [], tex, fMats, fMatsHouse, wallMat, roofTileMat, makeBuilding, treeStyles: null, start: [-3567, -4324], showroomReal: [3852, -967], showroomAt: null,   // start: Engen, Flamingo Street · showroom: 1B Louis Industrial Rd, Eikenhof
     lenMats, palisadeMat, jacaranda, palm };
   for (const k in W.worlds) W.worlds[k].mats = M;
@@ -222,7 +243,7 @@ export function createWorld(scene, renderer) {
     const w = W.current; const night = time === 'night'; const rain = time === 'rain';
     const u = sky.material.uniforms;
     let elev, azim;
-    if (time === 'day') { elev = 48; azim = 160; u.turbidity.value = 2.2; u.rayleigh.value = 1.0; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.8; }
+    if (time === 'day') { elev = 34; azim = 150; u.turbidity.value = 1.8; u.rayleigh.value = 1.35; u.mieCoefficient.value = 0.003; u.mieDirectionalG.value = 0.8; }
     else if (rain) { elev = 35; azim = 160; u.turbidity.value = 20; u.rayleigh.value = 0.2; u.mieCoefficient.value = 0.1; u.mieDirectionalG.value = 0.999; }
     else if (time === 'sunset') { elev = 4; azim = 235; u.turbidity.value = 10; u.rayleigh.value = 3; u.mieCoefficient.value = 0.006; u.mieDirectionalG.value = 0.85; }
     else { elev = -4; azim = 180; u.turbidity.value = 2; u.rayleigh.value = 0.3; u.mieCoefficient.value = 0.002; u.mieDirectionalG.value = 0.7; }
@@ -232,14 +253,18 @@ export function createWorld(scene, renderer) {
     if (W.envRT) W.envRT.dispose();
     const envScene = new THREE.Scene(); envScene.add(sky);
     W.envRT = pmrem.fromScene(envScene, 0.0, 0.1, 200);
-    scene.add(sky);
     scene.environment = W.envRT.texture; scene.background = null;
-    if (time === 'day') { sun.color.setHex(0xfff4e0); sun.intensity = 4.2; hemi.color.setHex(0xbfd8ff); hemi.groundColor.setHex(0x6b705c); hemi.intensity = 1.0; scene.environmentIntensity = 1.0; }
+    { const du = domeMat.uniforms; const fogHex = rain ? 0x8e98a6 : w.fog[time];
+      const top = { day: 0x2c66c4, sunset: 0x3b3f7e, night: 0x03060f }[time] || 0x56606d;
+      du.uTop.value.setHex(rain ? 0x56606d : top); du.uHor.value.setHex(fogHex); du.uSun.value.copy(sunPos);
+      du.uSunCol.value.setHex(night || rain ? 0x000000 : time === 'sunset' ? 0xff9a50 : 0xfff1d6); du.uStars.value = night ? 1.2 : 0;
+      du.uGain.value = night ? 1.6 : 2.0; }
+    if (time === 'day') { sun.color.setHex(0xffeccc); sun.intensity = 4.5; hemi.color.setHex(0xb4d0ff); hemi.groundColor.setHex(0x5a5e48); hemi.intensity = 0.75; scene.environmentIntensity = 1.0; }
     else if (rain) { sun.color.setHex(0xcfd6e0); sun.intensity = 1.1; hemi.color.setHex(0x9aa6b8); hemi.groundColor.setHex(0x3a3f44); hemi.intensity = 1.6; scene.environmentIntensity = 0.9; }
     else if (time === 'sunset') { sun.color.setHex(0xffa860); sun.intensity = 3.2; hemi.color.setHex(0xf2b58a); hemi.groundColor.setHex(0x4a3f36); hemi.intensity = 0.8; scene.environmentIntensity = 1.0; }
     else { sun.color.setHex(0x8fa0d8); sun.intensity = 1.3; hemi.color.setHex(0x3c4e80); hemi.groundColor.setHex(0x141418); hemi.intensity = 1.5; scene.environmentIntensity = 0.7; }
     W.sunDir = sunPos.clone().normalize(); if (night) W.sunDir.set(0.3, 0.8, -0.2).normalize();
-    scene.fog = new THREE.Fog(rain ? 0x8e98a6 : w.fog[time], rain ? 20 : 40, w.fogFar * (night ? 0.7 : rain ? 0.55 : 1));
+    scene.fog = new THREE.Fog(rain ? 0x8e98a6 : w.fog[time], rain ? 20 : time === 'day' ? 90 : 50, w.fogFar * (night ? 0.7 : rain ? 0.55 : time === 'day' ? 1.3 : 1));
     ringMat.color.setHex(night ? 0x2a3350 : time === 'sunset' ? 0xffd0a8 : rain ? 0x7d8794 : 0xffffff);
     // wet road: shinier, reflects the sky
     M.road.roughness = rain ? 0.3 : 1.0; M.road.envMapIntensity = rain ? 1.6 : 0.6; M.road.color.setHex(rain ? 0x8a8a8a : 0xffffff);

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'; import http from 'http'; import fs from 'fs'; import path from 'path';
 const root = path.resolve('www'); const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.webp': 'image/webp', '.json': 'application/json' };
 const server = http.createServer((req, res) => { const u = req.url.split('?')[0]; const f = path.join(root, decodeURIComponent(u === '/' ? 'index.html' : u)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); }).listen(8769);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const context = await browser.newContext({ viewport: { width: 760, height: 360 }, hasTouch: true, isMobile: true });
 const page = await context.newPage(); const cdp = await context.newCDPSession(page);
 await page.goto('http://localhost:8769/?test=1'); await page.evaluate(() => localStorage.setItem('kidcars-v3', JSON.stringify({ car: 3, world: 'country', time: 'day', traffic: false, sound: false, tilt: false, cam: 0, controls: 'wheel' }))); await page.reload();

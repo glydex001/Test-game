@@ -1,7 +1,7 @@
 // Runs the three parts of the touch test loop in parallel (each in its own headless browser) and prints a combined result.
 // A part that stalls (headless Chrome occasionally freezes when three browsers share the CPU) is killed and re-run on its own.
 import { spawn } from 'child_process';
-const parts = ['wheel', 'goals', 'lenasia'];
+const parts = ['wheel', 'goals', 'lenasia', 'play'];
 const LIMIT = 9 * 60 * 1000;
 function runPart(part) {
   return new Promise((res) => {

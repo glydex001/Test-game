@@ -8,3 +8,4 @@ local.properties
 game/node_modules/
 game/shots/
 game/models/
+game/www

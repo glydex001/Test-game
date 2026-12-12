@@ -36,7 +36,7 @@ while ((m = wayRe.exec(xml))) {
   if (refs.length < 2) continue;
   const hw = t.highway;
   if (hw && ROAD_W[hw]) {
-    roads.push({ n: refs.map(useNode), t: hw, w: ROAD_W[hw], name: t.name || '', one: t.oneway === 'yes' || hw === 'motorway' || hw === 'motorway_link' ? 1 : 0, lanes: +(t.lanes || 0), rb: t.junction === 'roundabout' ? 1 : 0 });
+    roads.push({ n: refs.map(useNode), t: hw, w: ROAD_W[hw], name: /church|cathedral|chapel|temple/i.test(t.name || '') ? '' : t.name || '', one: t.oneway === 'yes' || hw === 'motorway' || hw === 'motorway_link' ? 1 : 0, lanes: +(t.lanes || 0), rb: t.junction === 'roundabout' ? 1 : 0 });
     continue;
   }
   if (t.railway === 'rail') { rails.push(refs.map((r) => nodes.get(r))); continue; }
@@ -44,7 +44,8 @@ while ((m = wayRe.exec(xml))) {
   if (t.boundary && t.name && closed && refs.length > 4) { suburbs.push({ name: t.name, p: refs.slice(0, -1).map((r) => nodes.get(r)) }); continue; }
   if (t.building && closed) {
     const pts = refs.slice(0, -1).map((r) => nodes.get(r));
-    let h = +(t.height || 0) || (+(t['building:levels'] || 0) * 3.2) || (/house|residential|detached|hut/.test(t.building) ? 3.4 : /industrial|warehouse/.test(t.building) ? 7 : /retail|commercial|supermarket|mall/.test(t.building) ? 6 : /school|hospital|mosque|church|place_of_worship/.test(t.building) ? 5 : 4);
+    let h = +(t.height || 0) || (+(t['building:levels'] || 0) * 3.2) || (/house|residential|detached|hut/.test(t.building) ? 3.4 : /industrial|warehouse/.test(t.building) ? 7 : /retail|commercial|supermarket|mall/.test(t.building) ? 6 : /school|hospital|mosque|place_of_worship/.test(t.building) ? 5 : 4);
+    if (otherWorship(t)) { buildings.push({ p: pts, h: 4, k: 'yes', name: '' }); continue; }   // kept as a plain building, never named
     const b = { p: pts, h: Math.round(h * 10) / 10, k: t.building, name: t.name || t.amenity || t.shop || '' };
     if (t.amenity) b.am = t.amenity; if (t.religion) b.rel = t.religion; if (t.shop) b.shop = t.shop; if (t['building:levels']) b.lv = +t['building:levels'];
     buildings.push(b);
@@ -68,7 +69,13 @@ for (const [id, t] of nodeTags) {
   else if (t.highway === 'stop') signs.push([p[0], p[1], 'stop']);
   else if (t.highway === 'crossing' && t.crossing !== 'unmarked') signs.push([p[0], p[1], 'xing']);
   else if (/hump|bump|table/.test(t.traffic_calming || '')) signs.push([p[0], p[1], 'hump']);
-  if (t.name && (t.amenity || t.shop)) pois.push({ name: t.name, k: t.amenity || t.shop, c: p });
+  if (t.name && (t.amenity || t.shop) && !otherWorship(t)) pois.push({ name: t.name, k: t.amenity || t.shop, c: p });
+}
+// content rule: no churches or temples anywhere in the game (only masjids are named and shown)
+function otherWorship(t) {
+  const s = [t.name, t.amenity, t.building, t.religion].filter(Boolean).join(' ');
+  if (/masjid|musjid|mosque|islam|jumma|sufi|musallah|eidgah/i.test(s) || t.religion === 'muslim') return false;
+  return t.amenity === 'place_of_worship' || !!t.religion || /church|chapel|cathedral|temple|koil|mandir|kingdom hall|shrine/i.test(s);
 }
 function centroid(pts) { let x = 0, z = 0; for (const p of pts) { x += p[0]; z += p[1]; } return [Math.round(x / pts.length), Math.round(z / pts.length)]; }
 

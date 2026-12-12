@@ -17,8 +17,6 @@ const LM = [
   { id: 'showroom', ratio: 0.2, tex: 1024 },
   { id: 'school', ratio: 0.5, tex: 1024 },
   { id: 'engen', ratio: 0.3, tex: 512 },
-  { id: 'temple', ratio: 0.3, tex: 1024 },
-  { id: 'church', ratio: 0.5, tex: 1024 },
   { id: 'bigmall', ratio: 0.5, tex: 1024 },
 ];
 const only = process.argv.slice(2);

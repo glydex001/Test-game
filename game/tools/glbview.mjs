@@ -8,7 +8,7 @@ const server = http.createServer((req, res) => {
   const t = { '.js': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
   res.writeHead(200, { 'content-type': t[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 }).listen(8769);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
 page.on('console', (m) => console.log('console:', m.text().slice(0, 200)));
 await page.goto(`http://localhost:8769/tools/glbview.html?file=/model.glb&az=${az}&el=${el}`); await page.waitForFunction(() => window.__done, null, { timeout: 120000 }); await page.waitForTimeout(200);

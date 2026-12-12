@@ -38,15 +38,20 @@ export const Sound = {
   // speed m/s, gas bool, slide = lateral slip m/s, offRoad bool, dt seconds
   update(speed, maxSpeed, gas, boosting, slide = 0, offRoad = false, dt = 0.016) {
     if (!this.engine) return;
-    const gears = 6, span = maxSpeed / gears;
-    const gear = Math.min(gears - 1, Math.floor(speed / span));
-    if (gear !== this.gear) { this.shiftT = 0.14; this.gear = gear; }      // gear change: a short dip in power
-    this.shiftT = Math.max(0, this.shiftT - dt);
-    const frac = clamp((speed - gear * span) / span, 0, 1);
-    // revs: idle at rest, climb through each gear; blip up when the gas is pressed at low speed
-    const target = speed < 0.5 ? (gas ? 0.45 : 0.15) : 0.25 + frac * 0.7 + (gas ? 0.05 : 0);
-    this.rpm += (target - this.rpm) * Math.min(1, (gas ? 6 : 3) * dt);
-    const shifting = this.shiftT > 0;
+    let gear, shifting;
+    if (this.ext) {   // the car's own gearbox drives the sound (real revs, real shifts)
+      gear = this.ext.gear - 1; this.rpm += (this.ext.rpm - this.rpm) * Math.min(1, 20 * dt); shifting = this.ext.shift && this.ext.up;
+    } else {
+      const gears = 6, span = maxSpeed / gears;
+      gear = Math.min(gears - 1, Math.floor(speed / span));
+      if (gear !== this.gear) { this.shiftT = 0.14; this.gear = gear; }      // gear change: a short dip in power
+      this.shiftT = Math.max(0, this.shiftT - dt);
+      const frac = clamp((speed - gear * span) / span, 0, 1);
+      // revs: idle at rest, climb through each gear; blip up when the gas is pressed at low speed
+      const target = speed < 0.5 ? (gas ? 0.45 : 0.15) : 0.25 + frac * 0.7 + (gas ? 0.05 : 0);
+      this.rpm += (target - this.rpm) * Math.min(1, (gas ? 6 : 3) * dt);
+      shifting = this.shiftT > 0;
+    }
     const rpm = shifting ? this.rpm * 0.75 : this.rpm;
     const f = 42 + rpm * 125 + gear * 8 + (boosting ? 35 : 0);
     const sm = (param, t, k) => { param.value += (t - param.value) * k; };
@@ -107,6 +112,35 @@ export const Sound = {
     const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     s.connect(hp); hp.connect(g); g.connect(this.master); s.start(t); s.stop(t + 0.06);
+  },
+  // exhaust crackle on a hard upshift
+  pop() {
+    if (!this.ctx || !this.on) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const t0 = t + 0.02 + i * (0.035 + Math.random() * 0.03);
+      const s = this.ctx.createBufferSource(); s.buffer = this.wind.buf; s.playbackRate.value = 0.6 + Math.random() * 0.5;
+      const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 260 + Math.random() * 300; bp.Q.value = 1.4;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.32, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+      s.connect(bp); bp.connect(g); g.connect(this.master); s.start(t0, Math.random()); s.stop(t0 + 0.1);
+    }
+  },
+  // a soft whoosh as a car flashes past (near miss)
+  swish(k = 1) {
+    if (!this.ctx || !this.on) return;
+    const t = this.ctx.currentTime;
+    const s = this.ctx.createBufferSource(); s.buffer = this.wind.buf;
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1800, t); bp.frequency.exponentialRampToValueAtTime(500, t + 0.35); bp.Q.value = 2;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.28 * k, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    s.connect(bp); bp.connect(g); g.connect(this.master); s.start(t); s.stop(t + 0.45);
+  },
+  // countdown beeps: 3-2-1 low, GO high
+  beep(high) {
+    if (!this.ctx || !this.on) return;
+    const t = this.ctx.currentTime; const o = this.ctx.createOscillator(); o.type = 'square'; o.frequency.value = high ? 1320 : 660;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.setValueAtTime(0.2, t + (high ? 0.45 : 0.18)); g.gain.exponentialRampToValueAtTime(0.0001, t + (high ? 0.6 : 0.25));
+    o.connect(lp); lp.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.65);
   },
   whoosh() {
     if (!this.ctx || !this.on) return;
