@@ -171,6 +171,7 @@ function setPlayerCar() {
   }
   player.add(headlights);
   body = new SimCar(playerSpec);
+  { const bb = new THREE.Box3().setFromObject(player); player.userData.h = bb.max.y - bb.min.y; }
   makeBrakeGlow();
   applyTime(); applyDamageLook();
 }
@@ -626,8 +627,8 @@ function update(dt) {
     const absd = Math.abs(near.d);
     body.offRoad = isMap ? !near.onRoad : absd > ROAD_W / 2 + 0.6; body.surfaceGrip = (body.offRoad ? W.current.offroadGrip : 1) * (W.rain ? 0.7 : 1);
     if (isMap) { if ((G.frameN = (G.frameN || 0) + 1) % 20 === 0) G.suburb = W.road.suburbAt(body.x, body.z); const nm = near.onRoad && near.name ? near.name : ''; const txt = nm + (G.suburb ? (nm ? ' · ' : '') + G.suburb : ''); if (txt !== streetEl.textContent) streetEl.textContent = txt; if (nm && nm !== G.saidStreet && Math.abs(body.vf) > 3) { G.saidStreet = nm; Voice.say(nm, { min: 7000 }); }
-      // Assalamu alaikum when passing a masjid
-      if (G.frameN % 15 === 0 && physTime - (G.driveT0 || 0) > 20) { const mj = W.road.masjidNear(body.x, body.z, 75); if (mj && mj !== G.lastMasjid) { G.lastMasjid = mj; P.masjids = (P.masjids || 0) + 1; toast('🕌 Assalamu alaikum', mj.name); Voice.say('Assalamu alaikum! ' + mj.name); Sound.ping(0); } }
+      // Durood (sallallahu alaihi wasallam) when passing a masjid
+      if (G.frameN % 15 === 0 && physTime - (G.driveT0 || 0) > 20) { const mj = W.road.masjidNear(body.x, body.z, 75); if (mj && mj !== G.lastMasjid) { G.lastMasjid = mj; P.masjids = (P.masjids || 0) + 1; toast('🕌 ﷺ Sallallahu alaihi wasallam', mj.name); if (!(Voice.can('ar') && Voice.say('صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ', { lang: 'ar' }))) Voice.say('Sallallahu alaihi wasallam'); Sound.ping(0); } }
       // stop signs: stop properly for a heart; zebra crossings: slow down for people walking
       if (G.frameN % 6 === 0) { const v = Math.abs(body.vf); for (const sg of W.road.signs) { const dx = sg[0] - body.x, dz = sg[1] - body.z; if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue; const d = Math.hypot(dx, dz); const key = sg[0] + ',' + sg[1];
         if (sg[2] === 'stop' && d < 14 && v < 1.0 && G.stopDone !== key && physTime - (G.driveT0 || 0) > 5) { G.stopDone = key; goodDeed('STOP SIGN! ✋', 'You stopped properly', 'Well done! You stopped at the stop sign.'); }
@@ -830,14 +831,15 @@ function update(dt) {
       CAM.pull += (clamp((body.ax || 0) * 0.045, -0.5, 0.7) - CAM.pull) * Math.min(1, 3 * dt);
       const cfx = -Math.sin(CAM.yaw), cfz = -Math.cos(CAM.yaw);
       const far = settings.cam === 0;
-      const back = (far ? 5.3 : 3.9) + spec.len * (far ? 0.26 : 0.18) + sp * (far ? 1.3 : 0.7) + CAM.pull;
-      const up = (far ? 1.62 : 1.28) + sp * 0.22 - CAM.pull * 0.15;
+      const tall = Math.max(0, (player.userData.h || 1.3) - 1.2);   // taller cars (Kombi, Ranger, Cullinan): lift the camera
+      const back = (far ? 6.4 : 4.8) + spec.len * (far ? 0.3 : 0.2) + sp * (far ? 1.6 : 0.8) + CAM.pull;
+      const up = (far ? 2.55 : 2.0) + tall * 1.1 + sp * 0.35 - CAM.pull * 0.15;
       // smoothed in the car's own frame (so the camera never falls further behind just because the car is fast)
       const ox = -cfx * back, oy = up + (G.jumpY || 0) * 0.6 + (G.rampY || 0), oz = -cfz * back;
       if (!CAM.off) CAM.off = new THREE.Vector3(ox, oy, oz);
       const k = Math.min(1, (far ? 8 : 10) * dt); CAM.off.x += (ox - CAM.off.x) * k; CAM.off.y += (oy - CAM.off.y) * k; CAM.off.z += (oz - CAM.off.z) * k;
       camera.position.set(body.x + CAM.off.x, Math.max(0.5, CAM.off.y), body.z + CAM.off.z);
-      camLook.set(body.x + cfx * 6, (far ? 0.95 : 0.85) + (G.jumpY || 0) * 0.5 + (G.rampY || 0), body.z + cfz * 6);
+      camLook.set(body.x + cfx * 5, (far ? 0.75 : 0.7) + tall * 0.5 + (G.jumpY || 0) * 0.5 + (G.rampY || 0), body.z + cfz * 5);
     } else {
       camPos.set(body.x + fx * (spec.len / 2 - 0.9), 1.15, body.z + fz * (spec.len / 2 - 0.9));
       camLook.set(body.x + fx * 40, 0.9, body.z + fz * 40);
@@ -853,7 +855,8 @@ function update(dt) {
     Sound.ext = { rpm: body.rpm, gear: body.gear, shift: body.shiftT > 0, up: body.shifted > 0 }; if (body.shifted) { if (body.shifted > 0 && body.rpm > 0.8 && body.thr > 0.8) { Sound.pop(); G.popT = 0.12; } body.shifted = 0; }
     Sound.update(Math.abs(body.vf), maxSpeed, !!body.throttle, G.boosting, body.vl, body.offRoad, dt);
     if (brakeGlow) brakeGlow.mat.opacity = (body.brk > 0.1 && body.vf > 0.5) || (body.brk > 0.1 && body.vf < 0) ? 1 : W.night ? 0.4 : 0;
-    $('gearval').textContent = body.vf < -0.3 ? 'R' : body.gear;
+    $('gearval').textContent = body.vf < -0.3 ? 'R' : body.gear; $('gearval').classList.toggle('rev', body.vf < -0.3);
+    if (body.vf < -0.3) { G.revBeep = (G.revBeep || 0) - dt; if (G.revBeep <= 0) { G.revBeep = 0.9; Sound.beep(false); } if (!G.revSaid) { G.revSaid = true; Voice.say('Reversing. Look behind you!', { min: 3000 }); } } else if (body.vf > 1) G.revSaid = false;
   } else {
     // garage turntable on the road
     G.menuAngle += dt * 0.3; if (gradePass) gradePass.uniforms.uSpeed.value = 0;

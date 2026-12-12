@@ -359,3 +359,5 @@ button { border: 0; outline: 0; font-family: inherit; font-weight: 700; cursor: 
 #totaled { display: none !important; }
 
 #colorcard.nopaint { opacity: .35; pointer-events: none; }
+
+#gearval.rev { background: #b91c1c; border-color: #fecaca; color: #fff; }

@@ -175,7 +175,7 @@ export class SimCar extends CarBody {
     const rpmT = sp < 1 && this.thr > 0.1 ? 0.55 : 0.18 + rev * 0.82;
     this.rpm += (rpmT - this.rpm) * Math.min(1, 9 * dt);
     // ---- longitudinal force (per unit mass)
-    let Fx = 0; const reversing = vf < 0.5 && this.brk > 0.5 && this.thr < 0.1;
+    let Fx = 0; const reversing = vf < 1.2 && this.brk > 0.3 && this.thr < 0.1;
     if (this.thr > 0 && vf > -0.5) {
       const torque = 0.75 + 0.45 * Math.sin(Math.min(1, this.rpm) * Math.PI * 0.9);   // fat in the mid-range
       const fall = Math.max(0.08, 1 - Math.pow(Math.max(0, vf) / top, 3));
@@ -183,7 +183,7 @@ export class SimCar extends CarBody {
     }
     if (this.brk > 0) {
       if (vf > 0.5) Fx -= this.brk * Math.min(11.5, mu * G9 * 1.05);           // ABS: never more than the tyres can do
-      else if (reversing) Fx -= vf > -4 ? 4 : 0;                               // hold STOP at a standstill to reverse
+      else if (reversing) Fx -= vf > -7 ? 7 : 0;                               // hold STOP at a standstill to reverse (up to 25 km/h)
     }
     if (this.thr > 0 && vf < -0.3) Fx += 12;                                    // GO while rolling backwards brakes first
     Fx -= vf * (this.offRoad ? 0.22 : 0.015) + accel * 0.72 * 0.18 * vf * Math.abs(vf) / (top * top);   // rolling resistance + air drag

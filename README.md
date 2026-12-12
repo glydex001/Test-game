@@ -38,7 +38,7 @@ Download the newest `GlydeXRacing-v1.N.apk` from the Releases page onto the phon
   at its real address (1B Louis Industrial Road, Eikenhof), and the masjids, mall entrances and big double-storey houses are
   real 3D models placed on their footprints.
 - Grass and sand: the car keeps rolling at a good pace (about half its top speed), a bit slidier, with a gentle rumble. Lenasia streets are drawn wider than the bare tarmac so they are easier to stay on.
-- Islamic touches: the travelling dua (Subhanalladhi sakhkhara lana hadha…) is shown and read aloud before every drive — in Arabic when the phone has an Arabic voice — tap **Bismillah** to go; "Assalamu alaikum"
+- Islamic touches: the travelling dua (Subhanalladhi sakhkhara lana hadha…) is shown and read aloud before every drive — in Arabic when the phone has an Arabic voice — tap **Bismillah** to go; the Durood "Sallallahu alaihi wasallam"
   when you pass a masjid; "Alhamdulillah" when a mission is done.
 - Learning for a 5-year-old (🗣️ voice can be switched off in the garage): the phone reads out car names, colours, street names,
   counts the stars, each mission teaches a letter ("M is for Masjid"), and traffic lights teach red = STOP / green = GO
