@@ -2,11 +2,15 @@ name: Build APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, v3-rebuild ]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+env:
+  GODOT_VERSION: 4.6.3
+  GODOT_RELEASE: 4.6.3-stable
 
 jobs:
   build:
@@ -24,30 +28,80 @@ jobs:
       - name: Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
 
-      - name: Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v4
         with:
-          gradle-version: '8.9'
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_RELEASE }}-android-v1
 
-      - name: Build release APK
+      - name: Download Godot and the Android export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          cd ~/godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv Godot_v${GODOT_RELEASE}_linux.x86_64 godot
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -q -j templates.tpz 'templates/android_*' 'templates/version.txt' -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          rm templates.tpz
+          ls -la ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+
+      - name: Godot editor settings (Android SDK, Java)
+        run: |
+          mkdir -p ~/.config/godot
+          for v in 4 4.6; do
+          cat > ~/.config/godot/editor_settings-$v.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "${GITHUB_WORKSPACE}/signing/kidcars.jks"
+          export/android/debug_keystore_user = "kidcars"
+          export/android/debug_keystore_pass = "kidcars123"
+          EOT
+          sed -i 's/^          //' ~/.config/godot/editor_settings-$v.tres
+          done
+          cat ~/.config/godot/editor_settings-4.6.tres
+
+      - name: Set the version
+        run: |
+          CODE=$((3000 + ${{ github.run_number }}))
+          sed -i "s/^version\/code=.*/version\/code=${CODE}/; s/^version\/name=.*/version\/name=\"3.${{ github.run_number }}\"/" game/export_presets.cfg
+          echo "3.${{ github.run_number }}" > game/version.txt
+          grep version game/export_presets.cfg
+
+      - name: Import assets
+        run: |
+          ~/godot/godot --headless --path game --import 2>&1 | tail -n 40 || true
+          ~/godot/godot --headless --path game --import 2>&1 | tail -n 20 || true
+
+      - name: Export the APK
         env:
-          KIDCARS_VERSION_CODE: ${{ github.run_number }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/signing/kidcars.jks
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: kidcars
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: kidcars123
         run: |
           set -o pipefail
-          if ! gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log; then
-            # surface the error text as an annotation (visible from the API)
-            msg=$(grep -n -i -E "error|wrong|exception|FAILED|Caused by" build.log | head -40 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
-            echo "::error title=Gradle failed::${msg}"
-            tail -n 60 build.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g' | xargs -0 -I{} echo "::error title=Gradle tail::{}"
+          mkdir -p out
+          APK="out/GlydeXRacing-v3.${{ github.run_number }}.apk"
+          if ! ~/godot/godot --headless --path game --export-release "Android" "../${APK}" 2>&1 | tee build.log; then
+            msg=$(grep -n -i -E "error|fail" build.log | head -30 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=Godot export failed::${msg}"
             exit 1
           fi
-
-      - name: Name the APK
-        run: |
-          mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/GlydeXRacing-v1.${{ github.run_number }}.apk"
+          if [ ! -s "${APK}" ]; then
+            msg=$(grep -n -i -E "error|fail|cannot|missing" build.log | head -30 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=No APK produced::${msg}"
+            exit 1
+          fi
           ls -la out
 
       - name: Upload build artifact
@@ -57,10 +111,11 @@ jobs:
           path: out/*.apk
 
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.${{ github.run_number }}
-          name: Glyde-X Racing v1.${{ github.run_number }}
+          tag_name: v3.${{ github.run_number }}
+          name: Glyde-X Racing v3.${{ github.run_number }}
           body: |
             Install on Android: download the .apk below, open it on the phone, allow "install unknown apps" if asked.
             Updates install over the previous version — no need to uninstall first.
