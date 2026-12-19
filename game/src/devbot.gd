@@ -78,6 +78,30 @@ func _process(_d: float) -> void:
 					cs3._overlay.queue_free()
 					cs3._begin()
 				cs3.enable_autopilot()
+		"traffic":
+			var cs7 := get_tree().current_scene
+			if cs7 and "traffic" in cs7 and cs7.traffic:
+				var line := "BOT TRAFFIC n=%d" % cs7.traffic.cars.size()
+				for ai in cs7.traffic.cars:
+					line += " [%s %dkm/h %dm %s%s]" % [ai.car.spec.id, int(ai.car.kmh), int(ai.car.global_position.distance_to(cs7.car.global_position)), ai.car.surface, " UPSIDE" if ai.car.global_transform.basis.y.y < 0.3 else ""]
+				print(line)
+			else:
+				print("BOT TRAFFIC none")
+		"tnear":
+			var cs8 := get_tree().current_scene
+			if cs8 and "traffic" in cs8 and cs8.traffic:
+				cs8.traffic.near = 20.0
+				cs8.traffic.far = float(c[1])
+		"arrive":
+			# drop the car at the current objective and let it stop there
+			var cs6 := get_tree().current_scene
+			if cs6 and "mode" in cs6 and cs6.mode and "target" in cs6.mode:
+				if cs6.state == "dua":
+					cs6._overlay.queue_free()
+					cs6._begin()
+				var tg: Vector2 = cs6.mode.target
+				cs6.car.place(cs6.world.rescue_pose(Vector3(tg.x, 0.0, tg.y), Vector3.FORWARD), 0.0)
+				print("BOT arrive at ", tg, " car ", cs6.car.global_position)
 		"waitstate":
 			var cs4 := get_tree().current_scene
 			if cs4 == null or not ("state" in cs4) or cs4.state != c[1]:

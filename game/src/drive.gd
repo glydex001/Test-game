@@ -22,6 +22,7 @@ var _speed_fx: ColorRect
 var _auto_rescue := 0.0
 var _started := false
 var autopilot: AIDriver
+var traffic: Traffic
 
 const TIPS := [
 	"Say Bismillah before you set off.",
@@ -133,6 +134,11 @@ func _build() -> void:
 	controls.pause_pressed.connect(_pause)
 	controls.camera_pressed.connect(_next_cam)
 	controls.rescue_pressed.connect(_rescue)
+	controls.horn_pressed.connect(_horn)
+	if Game.data.traffic and kind in ["free", "delivery", "deed", "tour"]:
+		traffic = Traffic.new()
+		add_child(traffic)
+		traffic.setup(self)
 	_make_fx()
 	if wet > 0.5:
 		_make_rain()
@@ -413,6 +419,13 @@ func enable_autopilot() -> void:
 
 
 # ---------------------------------------------------------------- buttons
+
+func _horn() -> void:
+	Sfx.play("horn", -3.0)
+	Game.buzz(25)
+	if traffic:
+		traffic.honk(car.global_position)
+
 
 func _next_cam() -> void:
 	cam.mode = (cam.mode + 1) % ChaseCam.MODES.size()

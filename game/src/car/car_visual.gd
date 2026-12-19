@@ -16,6 +16,7 @@ var paint: StandardMaterial3D
 var tail_mats: Array[StandardMaterial3D] = []
 var head_mats: Array[StandardMaterial3D] = []
 var headlights: Array[SpotLight3D] = []
+var pool: MeshInstance3D
 var lights_on := false
 var paintable := false
 var _brake := 0.0
@@ -73,6 +74,7 @@ func build(ps: PackedScene, car_id: String, paint_def: Dictionary, with_lights: 
 	var lamp_re := RegEx.create_from_string("(?i)light|lamp|led|lens|phare|projector|lichter|reflector|indicator|blink|signal")
 	var tail_re := RegEx.create_from_string("(?i)tail|brake|rear.?light|back.?light|stop|red_?glass|lights_?red")
 	var glass_re := RegEx.create_from_string("(?i)glass|window|windshield|windscreen|vitre|verre|scheibe")
+	var lamp_cands: Array = []
 	var person_re := RegEx.create_from_string("(?i)driver|pilot|person|human|character|figure|mannequin|passenger")
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if person_re.search(mi.name) != null:
@@ -105,13 +107,10 @@ func build(ps: PackedScene, car_id: String, paint_def: Dictionary, with_lights: 
 				tail_mats.append(d)
 				mi.set_surface_override_material(s, d)
 			elif lamp_re.search(nm) != null:
-				if with_lights:
-					var d2: StandardMaterial3D = _dup(m)
-					d2.emission_enabled = true
-					d2.emission = Color(1.0, 0.95, 0.82)
-					d2.emission_energy_multiplier = 0.0
-					head_mats.append(d2)
-					mi.set_surface_override_material(s, d2)
+				# front or back? decided below, once the whole car has been measured
+				var d2: StandardMaterial3D = _dup(m)
+				mi.set_surface_override_material(s, d2)
+				lamp_cands.append({"m": d2, "z": _z_range(mi, s)})
 			elif glass_re.search(nm) != null or (m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and m.albedo_color.a < 0.85):
 				mi.set_surface_override_material(s, glass_material())
 	size = aabb.size
@@ -158,19 +157,72 @@ func build(ps: PackedScene, car_id: String, paint_def: Dictionary, with_lights: 
 		pivots.append(pivot)
 		spinners.append(node)
 		spin_base.append(node.transform.basis)
+	# lamps: anything wholly in the back half glows red, wholly in the front half glows white
+	for lc in lamp_cands:
+		var zr: Vector2 = lc.z
+		var lm: StandardMaterial3D = lc.m
+		if zr.x > center.z + size.z * 0.12:
+			lm.emission_enabled = true
+			lm.emission = Color(1.0, 0.1, 0.05)
+			lm.emission_energy_multiplier = 0.25
+			tail_mats.append(lm)
+		elif zr.y < center.z - size.z * 0.12:
+			lm.emission_enabled = true
+			lm.emission = Color(1.0, 0.95, 0.82)
+			lm.emission_energy_multiplier = 0.0
+			head_mats.append(lm)
 	if with_lights:
+		# a soft pool of light on the road ahead (a real beam at this low angle barely shows on tarmac)
+		pool = MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(9.0, 26.0)
+		qm.orientation = PlaneMesh.FACE_Y
+		pool.mesh = qm
+		var pmat := StandardMaterial3D.new()
+		pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		pmat.albedo_texture = load("res://assets/tex/glow.png")
+		pmat.albedo_color = Color(1.0, 0.93, 0.78, 0.0)
+		pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		pmat.disable_receive_shadows = true
+		pmat.render_priority = 1
+		pool.material_override = pmat
+		pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pool.position = Vector3(0.0, 0.07, center.z - size.z * 0.5 - 11.5)
+		pool.visible = false
+		add_child(pool)
 		for sx in [-1.0, 1.0]:
 			var sl := SpotLight3D.new()
 			sl.position = Vector3(sx * size.x * 0.32, 0.62, center.z - size.z * 0.5 + 0.2)
-			sl.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
-			sl.spot_range = 46.0
-			sl.spot_angle = 30.0
+			sl.rotation_degrees = Vector3(-7.0, 0.0, 0.0)
+			sl.spot_range = 60.0
+			sl.spot_angle = 36.0
 			sl.spot_attenuation = 0.9
 			sl.light_energy = 0.0
 			sl.light_color = Color(1.0, 0.95, 0.85)
 			sl.shadow_enabled = false
 			add_child(sl)
 			headlights.append(sl)
+
+
+## Front-to-back extent (min z, max z) of one surface, in this visual's space. Forward is -z.
+func _z_range(mi: MeshInstance3D, surface: int) -> Vector2:
+	var arr := mi.mesh.surface_get_arrays(surface)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	if vs.is_empty():
+		return Vector2(0, 0)
+	var t := _to_local(mi)
+	var step := maxi(1, vs.size() / 160)
+	var lo := 1e9
+	var hi := -1e9
+	var i := 0
+	while i < vs.size():
+		var z := (t * vs[i]).z
+		lo = minf(lo, z)
+		hi = maxf(hi, z)
+		i += step
+	return Vector2(lo, hi)
 
 
 func _dup(m: BaseMaterial3D) -> StandardMaterial3D:
@@ -200,7 +252,10 @@ func set_lights(on: bool) -> void:
 	for m in head_mats:
 		m.emission_energy_multiplier = 3.0 if on else 0.0
 	for l in headlights:
-		l.light_energy = 5.0 if on else 0.0
+		l.light_energy = 9.0 if on else 0.0
+	if pool:
+		pool.visible = on
+		(pool.material_override as StandardMaterial3D).albedo_color.a = 0.5 if on else 0.0
 	_apply_tail()
 
 

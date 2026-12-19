@@ -77,8 +77,8 @@ void fragment() {
 	wall *= mix(0.82, 1.06, n1) * mix(0.94, 1.04, n2);
 	wall *= 1.0 - 0.28 * (1.0 - smoothstep(0.0, 1.4, UV.y));
 	// rooms
-	float room = h21(id + vec2(seed * 57.0, seed * 11.0));
-	float lit = step(1.0 - (shop ? 0.85 : 0.42), room) * night;
+	float room = h21((shop ? vec2(floor(UV.x / (bay * 2.0)), 7.0) : id) + vec2(seed * 57.0, seed * 11.0));
+	float lit = step(1.0 - (shop ? 0.7 : 0.42), room) * night * (shop ? 0.55 : 1.0);
 	vec3 warm = mix(vec3(1.0, 0.78, 0.45), vec3(0.85, 0.92, 1.0), step(0.8, h21(id * 1.7 + seed)));
 	vec3 gcol = mix(vec3(0.035, 0.05, 0.07), vec3(0.12, 0.13, 0.13), step(0.6, room) * 0.6);
 	vec3 col = wall;

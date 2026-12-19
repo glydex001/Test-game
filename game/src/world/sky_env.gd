@@ -19,7 +19,7 @@ const PRESETS := {
 		"mid": Color(0.60, 0.48, 0.58), "top": Color(0.12, 0.14, 0.38), "hor": Color(1.0, 0.5, 0.26), "ground": Color(0.2, 0.17, 0.2), "amb": 0.7,
 		"cloud_l": Color(1.0, 0.6, 0.42), "cloud_d": Color(0.36, 0.26, 0.42), "cover": 0.55, "stars": 0.2, "moon": 0.6,
 		"fog": 0.0005, "night": 0.55, "exposure": 1.05},
-	"isha": {"label": "Isha", "sub": "Night", "elev": 38.0, "azim": 150.0, "sun": Color(0.55, 0.66, 1.0), "energy": 0.22,
+	"isha": {"label": "Isha", "sub": "Night", "elev": 38.0, "azim": 150.0, "sun": Color(0.55, 0.66, 1.0), "energy": 0.34,
 		"mid": Color(0.03, 0.05, 0.11), "top": Color(0.006, 0.012, 0.04), "hor": Color(0.05, 0.08, 0.16), "ground": Color(0.02, 0.025, 0.04), "amb": 0.9,
 		"cloud_l": Color(0.16, 0.19, 0.28), "cloud_d": Color(0.03, 0.04, 0.07), "cover": 0.35, "stars": 1.0, "moon": 1.0,
 		"fog": 0.0004, "night": 1.0, "exposure": 1.15},
@@ -98,7 +98,7 @@ func apply(name_: String) -> void:
 	sky_mat.set_shader_parameter("sun_disc", 0.0 if name_ == "isha" else 1.0 - wet * 0.8)
 	sky_mat.set_shader_parameter("moon_dir", Vector3(-0.35, 0.42, -0.84))
 	env.ambient_light_energy = p.amb * 1.35
-	env.ambient_light_color = Color(0.78, 0.76, 0.74) if name_ != "isha" else Color(0.16, 0.2, 0.32)
+	env.ambient_light_color = Color(0.78, 0.76, 0.74) if name_ != "isha" else Color(0.23, 0.28, 0.42)
 	env.fog_density = p.fog * (1.0 + wet * 2.5)
 	env.fog_light_color = Color(p.mid)
 	env.fog_light_energy = 1.0 if name_ != "isha" else 0.6

@@ -93,6 +93,9 @@ jobs:
       - name: Import assets
         run: |
           ~/godot/godot --headless --path game --import 2>&1 | tail -n 40 || true
+          # store the pictures compressed for phone graphics memory, then import again with those settings
+          python3 tools/tune_imports.py game
+          ~/godot/godot --headless --path game --import 2>&1 | tail -n 20 || true
           ~/godot/godot --headless --path game --import 2>&1 | tail -n 20 || true
 
       - name: Export the APK
@@ -116,10 +119,14 @@ jobs:
           fi
           ls -la out
           # prove the APK is real: package name, version and signature
+          set +e +o pipefail
           BT=$(ls -d ${ANDROID_HOME}/build-tools/* | tail -n 1)
-          ${BT}/aapt dump badging "${APK}" | head -n 4
+          (${BT}/aapt2 dump badging "${APK}" 2>/dev/null || true) | head -n 4
           ${BT}/apksigner verify --print-certs "${APK}" | head -n 3
-          unzip -l "${APK}" | grep -E "lib/|assets/" | awk '{s+=$1} END {print "payload bytes", s}'
+          unzip -l "${APK}" | tail -n 1
+          unzip -l "${APK}" | grep -c "assets/.godot/imported/.*\.scn" | sed 's/^/car and scene files: /'
+          echo "APK size: $(du -m "${APK}" | cut -f1) MB"
+          ${BT}/apksigner verify "${APK}" || { echo "::error title=APK signature check failed::see log"; exit 1; }
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

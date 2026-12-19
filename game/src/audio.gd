@@ -187,7 +187,20 @@ const LINES := {
 }
 
 
-## Says a line: a recorded clip when the game has one, otherwise the phone's own voice.
+const ARABIC := {
+	"dua": "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَىٰ رَبِّنَا لَمُنقَلِبُونَ",
+	"durood": "صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ",
+	"bismillah": "بِسْمِ اللَّه",
+	"alhamdulillah": "الْحَمْدُ لِلَّه",
+	"mashaallah": "مَا شَاءَ اللَّه",
+	"subhanallah": "سُبْحَانَ اللَّه",
+	"jazakallah": "جَزَاكَ اللَّهُ خَيْرًا",
+	"salaam": "السَّلَامُ عَلَيْكُمْ",
+}
+
+
+## Says a line. A real recording in assets/audio/voice/<key>.mp3 always wins. Without one the phone's
+## own voice reads it: in Arabic when the phone has an Arabic voice, otherwise in its English voice.
 func say(key: String) -> void:
 	if not Game.data.voice:
 		return
@@ -197,12 +210,20 @@ func say(key: String) -> void:
 		_voice.volume_db = 2.0
 		_voice.play()
 		return
-	if LINES.has(key) and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		var voices := DisplayServer.tts_get_voices_for_language("en")
+	if not LINES.has(key) or not OS.has_feature("mobile") or not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		return
+	var text: String = LINES[key]
+	var voices := PackedStringArray()
+	if ARABIC.has(key):
+		voices = DisplayServer.tts_get_voices_for_language("ar")
 		if voices.size() > 0:
-			DisplayServer.tts_stop()
-			DisplayServer.tts_speak(LINES[key], voices[0], 80, 1.0, 0.92)
+			text = ARABIC[key]
+	if voices.is_empty():
+		voices = DisplayServer.tts_get_voices_for_language("en")
+	if voices.size() > 0:
+		DisplayServer.tts_stop()
+		DisplayServer.tts_speak(text, voices[0], 80, 1.0, 0.9)
 
 
 func voice_busy() -> bool:
-	return _voice.playing or (DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH) and DisplayServer.tts_is_speaking())
+	return _voice.playing or (OS.has_feature("mobile") and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH) and DisplayServer.tts_is_speaking())

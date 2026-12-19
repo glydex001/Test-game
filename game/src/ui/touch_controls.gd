@@ -54,6 +54,7 @@ func _layout() -> void:
 		"pause": Rect2(R - 66, _m.y + 6, 60, 60),
 		"cam": Rect2(R - 136, _m.y + 6, 60, 60),
 		"rescue": Rect2(R - 206, _m.y + 6, 60, 60),
+		"horn": Rect2(L + (276 if mode == "wheel" else 316), B - 236, 92, 92),
 	}
 	queue_redraw()
 
@@ -64,7 +65,7 @@ func set_mode(m: String) -> void:
 
 
 func _hit(p: Vector2) -> String:
-	var order := ["pause", "cam", "rescue", "gear", "hand", "boost", "go", "stop"]
+	var order := ["pause", "cam", "rescue", "gear", "hand", "horn", "boost", "go", "stop"]
 	if mode == "wheel":
 		order.append("wheel")
 	elif mode == "arrows":
@@ -120,6 +121,7 @@ func _down(w: String, p: Vector2) -> void:
 		"gear":
 			reverse = not reverse
 			Game.buzz(20)
+		"horn": horn_pressed.emit()
 		"pause": pause_pressed.emit()
 		"cam": camera_pressed.emit()
 		"rescue": rescue_pressed.emit()
@@ -196,6 +198,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		match (ev as InputEventKey).keycode:
 			KEY_R: reverse = not reverse
 			KEY_C: camera_pressed.emit()
+			KEY_H: horn_pressed.emit()
 			KEY_ESCAPE, KEY_P: pause_pressed.emit()
 			KEY_BACKSPACE: rescue_pressed.emit()
 
@@ -268,6 +271,15 @@ func _draw() -> void:
 	_disc(bc, 50.0, Color(0.16, 0.1, 0.3, 0.85) if not bon else Color(0.4, 0.25, 0.9, 0.95))
 	draw_arc(bc, 46.0, -PI * 0.5, -PI * 0.5 + TAU * boost_level, 48, Color(0.62, 0.5, 1.0) if boost_level > 0.2 else Color(0.5, 0.5, 0.6), 6.0, true)
 	draw_colored_polygon(PackedVector2Array([bc + Vector2(6, -28), bc + Vector2(-16, 4), bc + Vector2(-2, 4), bc + Vector2(-8, 28), bc + Vector2(16, -6), bc + Vector2(2, -6)]), Color(1, 0.92, 0.5))
+	# ---- horn
+	var hnr: Rect2 = _rects["horn"]
+	var hc := hnr.get_center()
+	var hon: bool = _press.has("horn")
+	_disc(hc, 44.0, Color(Game.GOLD, 0.45) if hon else navy)
+	_ring(hc, 44.0, gold if hon else rim, 2.0)
+	draw_colored_polygon(PackedVector2Array([hc + Vector2(-22, -8), hc + Vector2(-10, -8), hc + Vector2(6, -20), hc + Vector2(6, 20), hc + Vector2(-10, 8), hc + Vector2(-22, 8)]), Color(1, 1, 1, 0.95))
+	draw_arc(hc + Vector2(6, 0), 12.0, -0.8, 0.8, 12, Color(1, 1, 1, 0.9), 3.0, true)
+	draw_arc(hc + Vector2(6, 0), 21.0, -0.8, 0.8, 14, Color(1, 1, 1, 0.7), 3.0, true)
 	# ---- pedals
 	var gr: Rect2 = _rects["go"]
 	var gon: bool = _press.has("go") or throttle > 0.1

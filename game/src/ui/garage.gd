@@ -466,6 +466,7 @@ func _settings() -> void:
 	_choice(body, "Driving help", "assist", [[1.0, "Easy"], [0.5, "Normal"], [0.0, "Pro"]])
 	_choice(body, "Graphics", "gfx", [[0, "Cool phone"], [1, "Balanced"], [2, "Best"]])
 	_choice(body, "Weather", "weather", [["clear", "Clear"], ["rain", "Rain"]])
+	_choice(body, "Other cars on the road", "traffic", [[true, "On"], [false, "Off"]])
 	_choice(body, "Sound", "sound", [[true, "On"], [false, "Off"]])
 	_choice(body, "Voice (duas)", "voice", [[true, "On"], [false, "Off"]])
 	_choice(body, "Show the travel dua", "show_dua", [[true, "Every drive"], [false, "Off"]])

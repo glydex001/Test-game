@@ -13,6 +13,8 @@ var finished := false
 var active := false
 var pace := 1.0                 # adjusted by the race for fairness
 var others: Array = []
+var polite := false             # everyday traffic: waits behind others instead of darting round them
+var speed_cap := 1000.0         # m/s
 var _lane_now := 0.0
 var _stuck := 0.0
 var _last_idx := 0
@@ -56,12 +58,20 @@ func _physics_process(delta: float) -> void:
 	var fwd := -car.global_transform.basis.z
 	var right := car.global_transform.basis.x
 	var slow := 1.0
-	for o: Vehicle in others:
-		if o == car or not is_instance_valid(o):
+	var follow := 1000.0
+	for oo in others:
+		if not is_instance_valid(oo) or oo == car:
 			continue
+		var o: Vehicle = oo
 		var d := o.global_position - pos
 		var ahead := d.dot(fwd)
 		var side := d.dot(right)
+		if polite:
+			if ahead > 0.0 and ahead < 10.0 + sp * 1.3 and absf(side) < 2.1 + ahead * 0.04:
+				# match the speed of whoever is in front, and stop a car's length behind
+				var gap := ahead - 7.5
+				follow = minf(follow, maxf(o.speed_fwd, 0.0) + gap * 0.6)
+			continue
 		if ahead > 0.0 and ahead < 9.0 + sp * 0.5 and absf(side) < 2.3:
 			want_lane = lane + (2.6 if side < 0.0 else -2.6)
 			if ahead < 6.0 and o.speed < sp:
@@ -91,6 +101,13 @@ func _physics_process(delta: float) -> void:
 		vi = posmod(idx + int(sp * 0.25 / 4.0) + 1, n - 1)
 	var grip_k := sqrt(car.grip * car.grip_scale)
 	var vt := route.vmax[vi] * grip_k * skill * pace * slow
+	vt = minf(vt, minf(speed_cap, maxf(follow, 0.0)))
+	if polite and vt < 0.6:
+		car.throttle_in = 0.0
+		car.brake_in = 0.7
+		car.boost_in = false
+		_stuck = 0.0
+		return
 	if sp < vt - 0.8:
 		car.throttle_in = clampf((vt - sp) * 0.5, 0.25, 1.0) * clampf(pace, 0.5, 1.0)
 		car.brake_in = 0.0
