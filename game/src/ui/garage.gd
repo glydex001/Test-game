@@ -118,8 +118,10 @@ func _make_room() -> void:
 	wm.emission_texture = wm.albedo_texture
 	wm.emission_energy_multiplier = 0.35
 	wall.material_override = wm
-	wall.position = Vector3(1.2, 3.7, 9.0)
-	wall.rotation.y = PI
+	# always square-on to the viewer, so the logo is never skewed
+	wm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	wm.billboard_keep_scale = true
+	wall.position = Vector3(1.1, 3.55, 8.0)
 	add_child(wall)
 	var back := MeshInstance3D.new()
 	var bq := QuadMesh.new()

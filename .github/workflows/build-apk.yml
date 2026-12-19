@@ -141,6 +141,10 @@ jobs:
           tag_name: v3.${{ github.run_number }}
           name: Glyde-X Racing v3.${{ github.run_number }}
           body: |
+            Version 3 is a complete rebuild in a real game engine: an open world to free roam, 26 cars,
+            races, time trials, recliner deliveries and good deeds. No music. No people or animals shown.
+
             Install on Android: download the .apk below, open it on the phone, allow "install unknown apps" if asked.
-            Updates install over the previous version — no need to uninstall first.
+            It installs over the previous version — no need to uninstall first.
+            If the phone feels warm or choppy: Garage > Settings > Graphics > Cool phone.
           files: out/*.apk

@@ -23,6 +23,8 @@ var _auto_rescue := 0.0
 var _started := false
 var autopilot: AIDriver
 var traffic: Traffic
+var _fps_t := 0.0
+var _fps_n := 0
 
 const TIPS := [
 	"Say Bismillah before you set off.",
@@ -232,6 +234,19 @@ func _process(delta: float) -> void:
 		car.boost_in = controls.boost
 		car.handbrake = controls.handbrake
 		car.reverse = controls.reverse
+	# a phone that cannot keep up gets a lighter graphics level by itself, so it never stays choppy
+	_fps_t += delta
+	_fps_n += 1
+	if _fps_t >= 6.0:
+		var fps := _fps_n / _fps_t
+		_fps_t = 0.0
+		_fps_n = 0
+		if fps < 23.0 and int(Game.data.gfx) > 0 and not OS.has_environment("GX_BOT"):
+			Game.set_opt("gfx", int(Game.data.gfx) - 1)
+			Game.apply_gfx()
+			if traffic:
+				traffic.want = [3, 5, 7][int(Game.data.gfx)]
+			hud.toast("SMOOTHER GRAPHICS", "Lowered one level to suit this phone", Game.GOLD, 3.0)
 	controls.boost_level = car.boost
 	hud.stars = int(Game.data.stars)
 	mode.tick(delta)
