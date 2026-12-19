@@ -53,6 +53,18 @@ jobs:
           rm templates.tpz
           ls -la ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
 
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Unpack the car models
+        run: |
+          cd tools
+          npm install --no-audit --no-fund
+          npm run cars
+          ls ../game/assets/cars | head -40
+
       - name: Godot editor settings (Android SDK, Java)
         run: |
           mkdir -p ~/.config/godot
@@ -103,6 +115,11 @@ jobs:
             exit 1
           fi
           ls -la out
+          # prove the APK is real: package name, version and signature
+          BT=$(ls -d ${ANDROID_HOME}/build-tools/* | tail -n 1)
+          ${BT}/aapt dump badging "${APK}" | head -n 4
+          ${BT}/apksigner verify --print-certs "${APK}" | head -n 3
+          unzip -l "${APK}" | grep -E "lib/|assets/" | awk '{s+=$1} END {print "payload bytes", s}'
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

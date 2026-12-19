@@ -1,4 +1,4 @@
-extends SceneTree
+extends Node
 # dev: load every script so parse errors show up fast
 func _walk(dir: String, out: Array) -> void:
 	var d := DirAccess.open(dir)
@@ -7,7 +7,7 @@ func _walk(dir: String, out: Array) -> void:
 		if f.ends_with(".gd") or f.ends_with(".gdshader"): out.append(dir + "/" + f)
 	for s in d.get_directories():
 		if s != ".godot" and s != "assets": _walk(dir + "/" + s, out)
-func _init() -> void:
+func _ready() -> void:
 	var files := []
 	_walk("res://src", files); _walk("res://dev", files); _walk("res://shaders", files)
 	files.append("res://main.gd")
@@ -19,4 +19,4 @@ func _init() -> void:
 			bad += 1
 			print("BAD ", f)
 	print("CHECKED ", files.size(), " bad=", bad)
-	quit()
+	get_tree().quit()

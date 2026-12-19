@@ -64,6 +64,7 @@ var k_down := 0.0
 var gear_top: Array[float] = []
 var grip := 1.0
 var yaw_inertia := 2000.0
+var max_steer_now := 0.5
 var brake_force := 0.0
 var region_fn: Callable       # (x, z) -> surface name for bare ground
 
@@ -216,14 +217,18 @@ func _physics_process(delta: float) -> void:
 		steer_in = 0.0
 
 	# ---------- steering: never more lock than the tyres can use at this speed
-	var a_max := 9.81 * grip * 1.05
-	var lim := atan(wheelbase * a_max / maxf(speed * speed, 1.0)) * (1.25 - 0.1 * assist)
-	var max_steer := clampf(lim, deg_to_rad(2.2), deg_to_rad(34.0))
+	var a_max := 9.81 * grip * grip_scale * 1.05
+	# the lock needed to corner at the grip limit, plus room for the tyres' slip angle
+	var lim := atan(wheelbase * a_max / maxf(speed * speed, 1.0)) + lerpf(0.075, 0.05, assist)
+	var max_steer := clampf(lim, deg_to_rad(2.5), deg_to_rad(34.0))
+	max_steer_now = max_steer
 	var target := steer_in * max_steer
-	if assist > 0.0 and speed > 6.0 and grounded >= 2 and not handbrake:
-		# help catch a slide: point the front wheels where the car is actually going
+	if assist > 0.0 and speed > 8.0 and grounded >= 2 and not handbrake:
+		# help catch a slide: once the tail steps out, point the front wheels where the car is really going
 		var beta := atan2(v_lat_body, maxf(absf(speed_fwd), 1.0))
-		target += clampf(beta * 0.55 * assist, -deg_to_rad(9.0), deg_to_rad(9.0))
+		var dead := 0.07
+		if absf(beta) > dead:
+			target += clampf((beta - signf(beta) * dead) * 0.9 * assist, -deg_to_rad(10.0), deg_to_rad(10.0))
 	var rate := lerpf(2.6, 1.3, clampf(speed / 70.0, 0.0, 1.0))
 	if absf(target) < absf(steer_angle):
 		rate *= 1.7
@@ -357,13 +362,13 @@ func _physics_process(delta: float) -> void:
 		fx -= vx * (mass * 0.012 * 9.81 / 4.0) / maxf(absf(vx), 3.0)
 		fx -= vx * sf.drag * m_w * 0.16
 		# lateral
-		var slip_n := (absf(vy) / maxf(absf(vx), 3.0)) / 0.15
+		var slip_n := (absf(vy) / maxf(absf(vx), 3.0)) / 0.12
 		var lat_max := fmax * (0.5 if locked else 1.0)
 		var fy := -signf(vy) * lat_max * _curve(slip_n)
 		var fy_cap := absf(vy) * m_w / delta * 0.55
 		fy = clampf(fy, -fy_cap, fy_cap)
 		# grip circle
-		var spinning := absf(fx) > fmax
+		var spinning := absf(fx) > fmax * 1.25 and absf(vx) < 30.0
 		fx = clampf(fx, -fmax, fmax)
 		if assist > 0.3 and not locked:
 			# traction control keeps enough grip in hand for cornering

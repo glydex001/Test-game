@@ -16,12 +16,14 @@ config/icon="res://assets/ui/icon.png"
 
 [audio]
 
-general/text_to_speech=false
+general/text_to_speech=true
 driver/mix_rate=44100
 
 [autoload]
 
 Game="*res://src/game.gd"
+Sfx="*res://src/audio.gd"
+Bot="*res://src/devbot.gd"
 
 [display]
 

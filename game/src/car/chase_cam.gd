@@ -15,8 +15,8 @@ var orbit := 0.0              # extra yaw for photo / garage orbits
 var ground_fn: Callable
 
 const MODES := [
-	{"dist": 5.6, "h": 1.75, "look_h": 1.05, "fov": 60.0},
-	{"dist": 8.2, "h": 2.7, "look_h": 1.0, "fov": 58.0},
+	{"dist": 5.8, "h": 2.05, "look_h": 0.35, "fov": 60.0},
+	{"dist": 8.4, "h": 3.1, "look_h": 0.3, "fov": 58.0},
 	{"dist": -0.1, "h": 1.02, "look_h": 0.95, "fov": 68.0},
 	{"dist": -1.9, "h": 0.55, "look_h": 0.5, "fov": 74.0},
 ]

@@ -232,8 +232,8 @@ func raceway() -> void:
 			var curv := absf(rr.bank[i])
 			if curv > 0.02:
 				var sd2 := -signf(rr.bank[i])
-				var q := rr.at(i, sd2 * (rr.hw + 9.0))
-				b.box("tyres", Vector3(q.x, q.y - 0.3, q.z), Vector3(0.5, 0.55, 2.0), atan2(rr.tx[i], rr.tz[i]), Color(0.12, 0.12, 0.13) if (i / 2) % 2 == 0 else Color(0.82, 0.71, 0.55), Vector2.ZERO)
+				var q := rr.at(i, sd2 * (rr.hw + 12.0))
+				b.box("tyres", Vector3(q.x, q.y - 0.45, q.z), Vector3(0.4, 0.5, 1.95), atan2(rr.tx[i], rr.tz[i]), Color(0.12, 0.12, 0.13) if (i / 2) % 2 == 0 else Color(0.82, 0.71, 0.55), Vector2.ZERO)
 
 
 # ---------------------------------------------------------------- small things
