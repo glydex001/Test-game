@@ -1,0 +1,13 @@
+{
+  "name": "glydex-racing-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "cars": "node prep-cars.mjs ../assets_src/cars ../game/assets/cars" },
+  "dependencies": {
+    "@gltf-transform/core": "^4.1.1",
+    "@gltf-transform/extensions": "^4.1.1",
+    "@gltf-transform/functions": "^4.1.1",
+    "draco3dgltf": "^1.5.7",
+    "meshoptimizer": "^1.3.0"
+  }
+}

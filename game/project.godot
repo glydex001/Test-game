@@ -16,7 +16,7 @@ config/icon="res://assets/ui/icon.png"
 
 [audio]
 
-general/text_to_speech=true
+general/text_to_speech=false
 driver/mix_rate=44100
 
 [autoload]
@@ -53,3 +53,7 @@ lights_and_shadows/directional_shadow/size.mobile=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
 textures/default_filters/anisotropic_filtering_level=2
 environment/defaults/default_clear_color=Color(0.054902, 0.101961, 0.156863, 1)
+
+[threading]
+
+worker_pool/max_threads=8
