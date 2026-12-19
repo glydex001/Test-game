@@ -1,27 +1,29 @@
 extends SceneTree
 func _init() -> void:
-	var wd := WData.new()
-	var net := RoadNet.new(wd)
-	net.build()
-	var total := 0.0
-	for r in net.roads:
-		total += r.length
-		var i := 0
-		while i < r.n - 1:
-			if r.bridge[i] == 1:
-				var j := i
-				while j < r.n - 1 and r.bridge[j] == 1: j += 1
-				print("bridge road ", r.idx, " ", r.a, "->", r.b, " ", r.type, " from (", int(r.px[i]), ",", int(r.pz[i]), ") to (", int(r.px[j]), ",", int(r.pz[j]), ") len ", int(r.dist[j] - r.dist[i]), " y ", snappedf(r.py[i], 0.1), "..", snappedf(r.py[(i+j)/2], 0.1))
-				i = j
-			i += 1
-	print("total road km ", total / 1000.0)
-	for nm in ["RN", "RNE", "MT", "C11", "T0"]:
-		var j: RoadNet.Junction = net.junctions[nm]
-		print(nm, " y=", snappedf(j.y, 0.1), " r=", snappedf(j.radius, 0.1), " legs=", j.legs.size())
-	var r2: RoadNet.Road = net.roads[0]
-	for rr in net.roads:
-		if rr.a == "RN" and rr.b == "MT": r2 = rr
-	var mx := 0.0
-	for i in range(1, r2.n): mx = maxf(mx, absf(r2.py[i] - r2.py[i-1]) / (r2.dist[i] - r2.dist[i-1]))
-	print("pass max grade ", mx, " top y ", r2.py[r2.n - 1], " len ", r2.length)
+	var d := DirAccess.open("res://assets/cars")
+	for f in d.get_files():
+		if not f.ends_with(".glb"): continue
+		var ps: PackedScene = load("res://assets/cars/" + f)
+		var n := ps.instantiate()
+		var stats := {}
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var wheel := String(mi.name).begins_with("wheel") or String(mi.get_parent().name).begins_with("wheel")
+			for s in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(s) as BaseMaterial3D
+				if m == null: continue
+				var k := m.resource_name
+				if not stats.has(k): stats[k] = {"v": 0, "w": 0, "c": m.albedo_color, "t": m.albedo_texture != null, "a": m.transparency}
+				if wheel: stats[k].w += mi.mesh.surface_get_array_len(s)
+				else: stats[k].v += mi.mesh.surface_get_array_len(s)
+		var keys := stats.keys()
+		keys.sort_custom(func(a, b): return stats[a].v > stats[b].v)
+		var out := f.get_basename() + ": "
+		for i in mini(keys.size(), 7):
+			var st: Dictionary = stats[keys[i]]
+			var c: Color = st.c
+			out += "%s[%d,%s%s%s] " % [keys[i], st.v, c.to_html(false), ",T" if st.t else "", ",A" if st.a != 0 else ""]
+		for k in keys:
+			if k.begins_with("BODY_PAINT") and keys.find(k) >= 7:
+				out += " ..%s[%d,w%d,%s]" % [k, stats[k].v, stats[k].w, stats[k].c.to_html(false)]
+		print(out)
 	quit()

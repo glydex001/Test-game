@@ -3,8 +3,9 @@ extends Node3D
 var ids: Array = []
 var idx := -1
 var frame := 0
-var cur: Node3D
+var cur: CarVisual
 var cam: Camera3D
+var busy := false
 func _ready() -> void:
 	print("READY")
 	var d := DirAccess.open("res://assets/cars")
@@ -27,6 +28,7 @@ func dump(n: Node, depth: int) -> void:
 	print("  ".repeat(depth), n.name, " [", n.get_class(), "]", extra)
 	for c in n.get_children(): dump(c, depth + 1)
 func _process(_d: float) -> void:
+	if busy: return
 	frame += 1
 	if frame < 3: print("FRAME ", frame)
 	if frame % 4 == 1:
@@ -36,14 +38,16 @@ func _process(_d: float) -> void:
 			cur.queue_free(); cur = null
 		idx += 1
 		if idx >= ids.size(): get_tree().quit(); return
-		var ps: PackedScene = load("res://assets/cars/%s.glb" % ids[idx])
-		cur = ps.instantiate(); add_child(cur)
+		busy = true
+		cur = await CarVisual.create(get_tree(), ids[idx], {"col": "#ff00c8", "metal": 0.6, "rough": 0.3})
+		add_child(cur)
+		busy = false
 		var aabb := AABB(); var first := true
 		for m in cur.find_children("*", "MeshInstance3D", true, false):
 			var a: AABB = m.global_transform * m.get_aabb()
+			if String(m.name).begins_with("wheel"): continue
 			if first: aabb = a; first = false
 			else: aabb = aabb.merge(a)
 		print("CAR ", ids[idx], " aabb pos=", aabb.position.snapped(Vector3.ONE * 0.01), " size=", aabb.size.snapped(Vector3.ONE * 0.01))
-		if idx < 2: dump(cur, 0)
 		var c := aabb.get_center()
-		cam.position = c + Vector3(-5.2, 1.6, -7.5); cam.look_at(c + Vector3(0, -0.1, 0))
+		cam.position = c + (Vector3(-5.2, 1.6, -7.5) if not OS.has_environment("REAR") else Vector3(4.6, 1.9, 7.2)); cam.look_at(c + Vector3(0, -0.1, 0))

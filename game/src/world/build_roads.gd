@@ -125,7 +125,22 @@ func _ground_run(r: RoadNet.Road, i0: int, i1: int, col: Color) -> void:
 			_strip(r, "gravel", sd * hw, 0.0, sd * (hw + 1.7), -0.1, 0, col, i0, i1, fl)
 			_strip(r, "verge", sd * (hw + 1.7), -0.1, sd * (hw + 6.0), -1.4, 0, col, i0, i1, fl)
 		if r.t.rail and r.tag != "desert":
-			_rail(r, sd * (hw + 1.15), i0, i1)
+			if r.type == "mount":
+				_rail(r, sd * (hw + 1.15), i0, i1)
+			else:
+				# highways: rails on the bends and beside bridges only, so you can still leave the road and explore
+				var k := i0
+				while k < i1:
+					var need := absf(r.bank[k]) > 0.012 or (i0 > 0 and k - i0 < 6) or (i1 < r.n - 1 and i1 - k < 6)
+					if not need:
+						k += 1
+						continue
+					var k1 := k
+					while k1 < i1 and (absf(r.bank[k1]) > 0.008 or (i0 > 0 and k1 - i0 < 6) or (i1 < r.n - 1 and i1 - k1 < 6)):
+						k1 += 1
+					if k1 - k >= 3:
+						_rail(r, sd * (hw + 1.15), k, k1)
+					k = k1 + 1
 
 
 func _bridge_run(r: RoadNet.Road, i0: int, i1: int, col: Color) -> void:

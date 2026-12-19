@@ -185,6 +185,8 @@ func _define_graph() -> void:
 	pads.append(Vector4(470, -110, 230, 15.0))     # Eikenhof industrial
 	pads.append(Vector4(-1660, 130, 110, 9.0))     # desert oasis
 	pads.append(Vector4(-520, -300, 330, 16.0))    # suburb
+	pads.append(Vector4(-380, 1350, 36, 4.6))      # coast masjid
+	pads.append(Vector4(-1600, 130, 60, 9.0))      # oasis masjid
 
 	# --- ring expressway
 	_n("RN", 0, -700); _n("RNE", 1150, -620); _n("RE", 1350, 300); _n("RSE", 1150, 1180)
@@ -274,7 +276,7 @@ func _define_graph() -> void:
 	places = {
 		"grand_masjid": {"pos": Vector2(75, 375), "name": "Grand Masjid", "kind": "masjid"},
 		"noor_masjid": {"pos": Vector2(-470, -235), "name": "Masjid An-Noor", "kind": "masjid"},
-		"oasis_masjid": {"pos": Vector2(-1640, 130), "name": "Masjid Al-Falah", "kind": "masjid"},
+		"oasis_masjid": {"pos": Vector2(-1588, 130), "name": "Masjid Al-Falah", "kind": "masjid"},
 		"coast_masjid": {"pos": Vector2(-380, 1352), "name": "Masjid As-Salaam", "kind": "masjid"},
 		"summit": {"pos": Vector2(-80, -1830), "name": "Summit Viewpoint", "kind": "view"},
 		"showroom": {"pos": Vector2(-75, 375), "name": "Glyde-X Showroom", "kind": "glydex"},

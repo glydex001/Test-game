@@ -39,8 +39,8 @@ func _init() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 210.0
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.6
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 2.4
 	sun.directional_shadow_fade_start = 0.85
 	add_child(sun)
 	env = Environment.new()
@@ -54,6 +54,8 @@ func _init() -> void:
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.55
+	env.ambient_light_color = Color(0.78, 0.76, 0.74)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 4.0
@@ -95,7 +97,8 @@ func apply(name_: String) -> void:
 	sky_mat.set_shader_parameter("moon", p.moon)
 	sky_mat.set_shader_parameter("sun_disc", 0.0 if name_ == "isha" else 1.0 - wet * 0.8)
 	sky_mat.set_shader_parameter("moon_dir", Vector3(-0.35, 0.42, -0.84))
-	env.ambient_light_energy = p.amb
+	env.ambient_light_energy = p.amb * 1.35
+	env.ambient_light_color = Color(0.78, 0.76, 0.74) if name_ != "isha" else Color(0.16, 0.2, 0.32)
 	env.fog_density = p.fog * (1.0 + wet * 2.5)
 	env.fog_light_color = Color(p.mid)
 	env.fog_light_energy = 1.0 if name_ != "isha" else 0.6
